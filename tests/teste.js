@@ -159,6 +159,17 @@ const lidos = fo.w.__cotadorLerCards(dc.window.document);
 ok(lidos[0].img === '' && lidos[1].img === 'https://nobredo.agilecdn.com.br/2_thumb_1.jpg?v=3', 'pega a foto do produto (fora do card) e ignora "imagem indisponível": ' + lidos.map(x => x.img).join(' | '));
 ok(!fo.root.querySelector('img.th[src*="3879"]'), 'produto sem foto não mostra miniatura');
 
+console.log('12. Cotação em imagem');
+let cartao = null;
+const ci = abrirApp({ shareCard: (j, tit) => { cartao = { itens: JSON.parse(j), tit: tit }; } });
+ci.estado.compartilhado = MSG; ci.w.__cotadorShared();
+const bci = ci.root.getElementById('cardimg');
+ok(bci.style.display === '', 'botão Enviar cotação em imagem aparece');
+bci.dispatchEvent(new ci.w.MouseEvent('click', { bubbles: true }));
+ok(cartao && cartao.itens.some(x => /Levo/.test(x.n) && /^14,99/.test(x.p) && /5145_thumb_1/.test(x.t)), 'manda nome, preço e foto do filé para montar a imagem');
+ok(cartao && cartao.itens.every(x => x.p && x.n), 'todos os itens marcados têm nome e preço');
+ok(!!ci.root.querySelector('.op .tx') && /flex:none/.test(ci.root.querySelector('style').textContent), 'preço fica preso à direita (não vaza)');
+
 console.log('10. Botão de atualizar o app');
 let chamouUpdate = false;
 const u = abrirApp({ versionCode: () => 1, versionName: () => '1.0', updateApp: () => { chamouUpdate = true; } });

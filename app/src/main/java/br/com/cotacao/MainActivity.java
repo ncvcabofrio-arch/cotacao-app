@@ -8,6 +8,11 @@ import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Rect;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.RectF;
+import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.WindowManager;
@@ -222,6 +227,82 @@ public class MainActivity extends Activity {
         }, 1000);
     }
 
+    Bitmap baixarThumb(String u) {
+        if (u == null || !u.startsWith("https://")) return null;
+        try {
+            HttpURLConnection c = (HttpURLConnection) new URL(u).openConnection();
+            c.setConnectTimeout(10000); c.setReadTimeout(15000);
+            if (c.getResponseCode() != 200) return null;
+            try (InputStream in = c.getInputStream()) { return BitmapFactory.decodeStream(in); }
+        } catch (Exception e) { return null; }
+    }
+
+    /** Quebra o texto em até maxLinhas linhas que caibam na largura. */
+    ArrayList<String> quebrar(String t, Paint p, float larg, int maxLinhas) {
+        ArrayList<String> r = new ArrayList<>();
+        String resto = t == null ? "" : t.trim();
+        while (!resto.isEmpty() && r.size() < maxLinhas) {
+            int n = p.breakText(resto, true, larg, null);
+            if (n < resto.length()) { int sp = resto.lastIndexOf(' ', n); if (sp > 0) n = sp; }
+            String linha = resto.substring(0, n).trim();
+            resto = resto.substring(n).trim();
+            if (r.size() == maxLinhas - 1 && !resto.isEmpty()) {
+                while (linha.length() > 1 && p.measureText(linha + "…") > larg) linha = linha.substring(0, linha.length() - 1);
+                linha = linha + "…"; resto = "";
+            }
+            r.add(linha);
+        }
+        return r;
+    }
+
+    Bitmap desenharCartao(JSONArray arr, int ini, int fim, String titulo) throws Exception {
+        int W = 1080, pad = 36, topo = 150, linhaH = 230, foto = 180;
+        int H = topo + (fim - ini) * linhaH + 40;
+        Bitmap b = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
+        Canvas cv = new Canvas(b);
+        cv.drawColor(Color.WHITE);
+        Paint fundo = new Paint(Paint.ANTI_ALIAS_FLAG);
+        fundo.setColor(Color.parseColor("#111111"));
+        cv.drawRect(0, 0, W, topo - 30, fundo);
+        Paint tit = new Paint(Paint.ANTI_ALIAS_FLAG);
+        tit.setColor(Color.parseColor("#FFE600")); tit.setTextSize(56); tit.setTypeface(Typeface.DEFAULT_BOLD);
+        cv.drawText(titulo, pad, 82, tit);
+        Paint nome = new Paint(Paint.ANTI_ALIAS_FLAG);
+        nome.setColor(Color.parseColor("#111111")); nome.setTextSize(40); nome.setTypeface(Typeface.DEFAULT_BOLD);
+        Paint sub = new Paint(Paint.ANTI_ALIAS_FLAG);
+        sub.setColor(Color.parseColor("#666666")); sub.setTextSize(30);
+        Paint preco = new Paint(Paint.ANTI_ALIAS_FLAG);
+        preco.setColor(Color.parseColor("#111111")); preco.setTextSize(52); preco.setTypeface(Typeface.DEFAULT_BOLD); preco.setTextAlign(Paint.Align.RIGHT);
+        Paint linha = new Paint(); linha.setColor(Color.parseColor("#E5E5E5")); linha.setStrokeWidth(2);
+        Paint caixa = new Paint(Paint.ANTI_ALIAS_FLAG); caixa.setColor(Color.parseColor("#F2F2EE"));
+        Paint semFoto = new Paint(Paint.ANTI_ALIAS_FLAG); semFoto.setColor(Color.parseColor("#999999")); semFoto.setTextSize(26); semFoto.setTextAlign(Paint.Align.CENTER);
+        for (int i = ini; i < fim; i++) {
+            JSONObject o = arr.getJSONObject(i);
+            int y = topo + (i - ini) * linhaH;
+            RectF fr = new RectF(pad, y + 20, pad + foto, y + 20 + foto);
+            cv.drawRoundRect(fr, 18, 18, caixa);
+            Bitmap th = baixarThumb(o.optString("t"));
+            if (th != null) {
+                float esc = Math.min(foto / (float) th.getWidth(), foto / (float) th.getHeight());
+                float w = th.getWidth() * esc, h = th.getHeight() * esc;
+                float x0 = fr.left + (foto - w) / 2, y0 = fr.top + (foto - h) / 2;
+                cv.drawBitmap(th, null, new RectF(x0, y0, x0 + w, y0 + h), new Paint(Paint.FILTER_BITMAP_FLAG));
+            } else {
+                cv.drawText("sem foto", fr.centerX(), fr.centerY() + 9, semFoto);
+            }
+            String pr = o.optString("p");
+            float largPreco = preco.measureText(pr);
+            cv.drawText(pr, W - pad, y + 90, preco);
+            float tx = pad + foto + 30, larg = W - pad - largPreco - 30 - tx;
+            ArrayList<String> ln = quebrar(o.optString("n"), nome, larg, 2);
+            float ty = y + 70;
+            for (String l : ln) { cv.drawText(l, tx, ty, nome); ty += 48; }
+            for (String l : quebrar(o.optString("x"), sub, W - pad - tx, 2)) { cv.drawText(l, tx, ty + 4, sub); ty += 38; }
+            if (i < fim - 1) cv.drawLine(pad, y + linhaH, W - pad, y + linhaH, linha);
+        }
+        return b;
+    }
+
     String readAsset(String n) {
         try (InputStream in = getAssets().open(n); BufferedReader br = new BufferedReader(new InputStreamReader(in, "UTF-8"))) {
             StringBuilder sb = new StringBuilder(); String l;
@@ -334,6 +415,38 @@ public class MainActivity extends Activity {
                         i.setPackage("com.whatsapp");
                         try { startActivity(i); }
                         catch (Exception e) { i.setPackage(null); startActivity(Intent.createChooser(i, "Enviar fotos")); }
+                        js("window.__cotadorFotos&&window.__cotadorFotos('ok')");
+                    });
+                } catch (Exception e) { js("window.__cotadorFotos&&window.__cotadorFotos('erro')"); }
+            }).start();
+        }
+        @JavascriptInterface public void shareCard(String json, String titulo) {
+            new Thread(() -> {
+                try {
+                    JSONArray arr = new JSONArray(json);
+                    File dir = new File(getCacheDir(), "fotos");
+                    dir.mkdirs();
+                    File[] velhas = dir.listFiles();
+                    if (velhas != null) for (File f : velhas) f.delete();
+                    ArrayList<Uri> uris = new ArrayList<>();
+                    int porImg = 15, total = arr.length(), nImgs = (total + porImg - 1) / porImg;
+                    for (int k = 0; k < nImgs; k++) {
+                        js("window.__cotadorFotos&&window.__cotadorFotos('Montando imagem " + (k + 1) + " de " + nImgs + "…')");
+                        int ini = k * porImg, fim = Math.min(total, ini + porImg);
+                        Bitmap b = desenharCartao(arr, ini, fim, titulo + (nImgs > 1 ? " (" + (k + 1) + "/" + nImgs + ")" : ""));
+                        File f = new File(dir, "cotacao" + (k + 1) + ".png");
+                        try (OutputStream out = new FileOutputStream(f)) { b.compress(Bitmap.CompressFormat.PNG, 100, out); }
+                        uris.add(Uri.parse("content://br.com.cotacao.fotos/" + f.getName()));
+                    }
+                    runOnUiThread(() -> {
+                        Intent i;
+                        if (uris.size() == 1) { i = new Intent(Intent.ACTION_SEND); i.putExtra(Intent.EXTRA_STREAM, uris.get(0)); }
+                        else { i = new Intent(Intent.ACTION_SEND_MULTIPLE); i.putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris); }
+                        i.setType("image/png");
+                        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        i.setPackage("com.whatsapp");
+                        try { startActivity(i); }
+                        catch (Exception e) { i.setPackage(null); startActivity(Intent.createChooser(i, "Enviar cotação")); }
                         js("window.__cotadorFotos&&window.__cotadorFotos('ok')");
                     });
                 } catch (Exception e) { js("window.__cotadorFotos&&window.__cotadorFotos('erro')"); }
