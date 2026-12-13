@@ -20,6 +20,12 @@ const CATALOGO = { em: new Date().toISOString(), itens: [
   { cod: '3869', desc: 'LOMBO SAITHE R.ALVES GRANEL CX6 KG', opts: ['CX/6 - R$ 558,00 - Unidade: R$ 93,00'], tiers: [], promo: false, esg: false },
   { cod: '271401', desc: 'QUEIJO COALHO MEDIO SERTANORTE 2KG', opts: ['PC/2 - R$ 94,58 - Unidade: R$ 47,29'], tiers: [], promo: false, esg: false },
   { cod: '272154', desc: 'BATATA CORTE FINO MCCAIN CX5X2,5KG', opts: ['CX/12,5 - R$ 181,13 - Unidade: R$ 14,49'], tiers: [], promo: false, esg: false },
+  { cod: '3578', desc: 'MUZZARELA LORENZO PC/*4KG', opts: ['PC/4 - R$ 125,96 - Unidade: R$ 31,49'], tiers: [], promo: false, esg: false },
+  { cod: '274141', desc: 'MUZZARELA MUTUMILK PC3,5KG', opts: ['PC/3,5 - R$ 101,46 - Unidade: R$ 28,99'], tiers: [], promo: true, esg: false },
+  { cod: '4330', desc: 'QUEIJO PARMESÃO FORMA PRESIDENT PC7KG', opts: ['PC/7 - R$ 538,93 - Unidade: R$ 76,99'], tiers: [], promo: false, esg: false },
+  { cod: '5151', desc: 'CHEDDAR CATUPIRY BIS 1,01KG', opts: ['UN/1 - R$ 42,99'], tiers: [], promo: true, esg: false },
+  { cod: '5150', desc: 'REQUEIJAO CREM TRAD CATUPIRY BIS 1,5KG', opts: ['UN/1 - R$ 54,79'], tiers: [], promo: true, esg: false },
+  { cod: '272000', desc: 'CREAM CHEESE CATUPIRY CX12X150G', opts: ['CX/12 - R$ 81,48 - Unidade: R$ 6,79'], tiers: [], promo: true, esg: false },
   { cod: '272509', desc: 'ALCATRA C/MAMINHA RESF RAMAX', opts: ['PC/5 - R$ 227,45 - Unidade: R$ 45,49'], tiers: [], promo: false, esg: false }
 ]};
 
@@ -185,6 +191,17 @@ ok(cartao2 && cartao2.some(x => /Levo/.test(x.n) && /^13,90/.test(x.p) && /5145_
 ok(cartao2 && cartao2.some(x => /Levo/.test(x.n) && x.e && x.e.some(e => /278,00/.test(e))), 'imagem leva o preço da caixa junto');
 pm.w.__nativeSet('pr:' + ci2 + ':0', '');
 ok(/Levo.*\*14,99\*/i.test(pm.root.getElementById('out').value), 'apagar o preço ajustado volta ao normal');
+
+console.log('14. Queijos e catupiry (lista real do irmão)');
+const qj = abrirApp();
+qj.estado.compartilhado = `• Muçarela\n• Muzzarela\n• Parmesão\n• Cheddar\n• Catupiry sem amido\n- Catupiry Com Amido\n• Creme cheese`; qj.w.__cotadorShared();
+const oq = qj.root.getElementById('out').value;
+ok(/• Muzzarela Mutumilk.*\*28,99\*/i.test(oq), 'muçarela já sai cotada (melhor opção marcada)');
+ok((oq.match(/Muzzarela/gi) || []).length >= 2, 'muzzarela também');
+ok(/Parmes.*\*76,99\*/i.test(oq), 'parmesão já sai cotado');
+ok(/Cheddar Catupiry.*\*42,99\*/i.test(oq), 'cheddar já sai cotado');
+ok((oq.match(/Requeijao Crem Trad Catupiry/gi) || []).length === 2, 'catupiry com e sem amido acham o requeijão Catupiry');
+ok(/Cream Cheese Catupiry/i.test(oq), 'creme cheese acha o cream cheese');
 
 console.log('10. Botão de atualizar o app');
 let chamouUpdate = false;
