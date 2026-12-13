@@ -19,7 +19,6 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
-import androidx.core.content.FileProvider;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.OutputStream;
@@ -321,7 +320,7 @@ public class MainActivity extends Activity {
                                 byte[] buf = new byte[16384]; int n;
                                 while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
                             }
-                            if (f.length() > 500) uris.add(FileProvider.getUriForFile(MainActivity.this, "br.com.cotacao.fotos", f));
+                            if (f.length() > 500) uris.add(Uri.parse("content://br.com.cotacao.fotos/" + f.getName()));
                         } catch (Exception e) { }
                     }
                     if (uris.isEmpty()) { js("window.__cotadorFotos&&window.__cotadorFotos('erro')"); return; }
