@@ -32,10 +32,10 @@ function prog(i,t,n){$('pbar').style.width=(100*i/t)+'%';$('updt').textContent='
 /* ---------- busca ---------- */
 var STOP={};'de da do das dos para com sem em e a o as os um uma tipo pct pc cx fd bd un kg g gr grs lt l ml und unid peca pacote caixa fardo balde lata bag sache c s po pre frita prefrita palito'.split(' ').forEach(function(w){STOP[w]=1});
 var SYN={fgo:'frango',muzzarela:'mucarela',muzz:'mucarela',mussarela:'mucarela',mozarela:'mucarela',muzarela:'mucarela',req:'requeijao',q:'queijo',tom:'tomate',bov:'bovino',desf:'desfiado',fat:'fatiado',fatias:'fatiado',fatiada:'fatiado',cong:'congelado',resf:'resfriado',env:'envelopado',talharini:'talharim',talharine:'talharim',spaghetti:'espaguete',nuggets:'nugget',suina:'suino',bovina:'bovino',batatas:'batata',files:'file',ling:'linguica',catupyry:'catupiry',calab:'calabresa',lomb:'lombo',azeitonas:'azeitona',parmezao:'parmesao'};
-function norm(s){return String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/s\/\s*coxa/g,' sobrecoxa ').replace(/c\/\s*/g,' com ').replace(/s\/\s*/g,' sem ').replace(/[^a-z0-9]+/g,' ')}
+function norm(s){return String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/leite\s+(em\s+)?po\b/g,' xleitepo ').replace(/s\/\s*coxa/g,' sobrecoxa ').replace(/c\/\s*/g,' com ').replace(/s\/\s*/g,' sem ').replace(/[^a-z0-9]+/g,' ')}
 function toks(s){return norm(s).split(' ').filter(function(w){return w&&!/^\d/.test(w)&&!STOP[w]}).map(function(w){return SYN[w]||w})}
 function tm(a,b){if(a===b)return true;var s=a.length<b.length?a:b,l=a.length<b.length?b:a;return s.length>=5&&l.indexOf(s)===0}
-function prep(){if(CAT)CAT.itens.forEach(function(p){p.tok=toks(p.desc)})}
+function prep(){VOC=null;if(CAT)CAT.itens.forEach(function(p){p.tok=toks(p.desc)})}
 prep();
 function promoDe(p){var h=hoje();for(var i=PROMOS.length-1;i>=0;i--){var x=PROMOS[i];if(x.cod===p.cod&&(!x.ate||x.ate>=h))return x}return null}
 function savePromos(){try{localStorage.setItem(PKEY,JSON.stringify(PROMOS))}catch(e){}}
@@ -44,7 +44,16 @@ function preco(p){var pr=promoDe(p);if(pr){var b=preco0(p);return{emb:b.emb,tot:
 function unum(p){var n=parseFloat(String(preco(p).un).replace(/\./g,'').replace(',','.'));return isNaN(n)?1e9:n}
 function kgItem(p){var b=preco0(p);var q=b.emb.split('/')[1];return /KG\b/i.test(p.desc)&&q&&(/,/.test(q)||+q>1)&&b.un!==b.tot}
 function faixas(p){var pr=promoDe(p);return pr?(pr.faixas?[pr.faixas]:[]):p.tiers}
-function search(q){var qt=toks(q).filter(function(v,i,a){return a.indexOf(v)===i});if(!qt.length||!CAT)return[];var res=[];CAT.itens.forEach(function(p){var hit=0,head=false;qt.forEach(function(t,i){if(p.tok.some(function(x){return tm(t,x)})){hit++;if(i===0)head=true}});var sc=hit/qt.length;if(head&&sc>=0.5)res.push({p:p,sc:Math.round(sc*100)/100-(p.esg?0.3:0),full:hit===qt.length,n:qt.length,pr:(p.promo||promoDe(p))?1:0,u:unum(p)})});res.sort(function(a,b){return b.sc-a.sc||b.pr-a.pr||a.u-b.u});var full=res.filter(function(r){return r.full});return full.length?full.slice(0,8):res.slice(0,5)}
+var VOC=null;function vocab(){if(VOC)return VOC;VOC={};if(CAT)CAT.itens.forEach(function(p){p.tok.forEach(function(t){VOC[t]=1})});return VOC}
+var PSKIP={file:1,filezinho:1,queijo:1},QSKIP={macarrao:1,massa:1},ALWAYS={seco:1,ralado:1,condensado:1,xleitepo:1},DIFF=['condensado','culinario','aveia'];
+var CLEAN=/(sanitaria|lixo|toalha|detergente|esponja|desinfetante|multiuso|bombril|sabao|alcool|papel)/;
+function pheads(p){var t=p.tok;return PSKIP[t[0]]&&t[1]?[t[0],t[1]]:[t[0]]}
+function search(q){if(CLEAN.test(norm(q)))return[];var qt=toks(q).filter(function(v,i,a){return a.indexOf(v)===i});if(!qt.length||!CAT)return[];var qh=QSKIP[qt[0]]&&qt[1]?[qt[0],qt[1]]:[qt[0]];var V=vocab();var res=[];
+CAT.itens.forEach(function(p){if(!p.tok||!p.tok.length)return;var ph=pheads(p);if(!qh.some(function(a){return ph.some(function(b){return tm(a,b)})}))return;if(DIFF.some(function(d){return p.tok.indexOf(d)>=0&&qt.indexOf(d)<0}))return;
+var miss=qt.filter(function(t){return !p.tok.some(function(x){return tm(t,x)})});var full=!miss.length;
+if(!full&&miss.some(function(t){return ALWAYS[t]||(V[t]&&!QSKIP[t])}))return;
+res.push({p:p,sc:(full?1:0.5)-(p.esg?0.3:0),full:full,n:qt.length,pr:(p.promo||promoDe(p))?1:0,u:unum(p)})});
+res.sort(function(a,b){return b.sc-a.sc||b.pr-a.pr||a.u-b.u});var f=res.filter(function(r){return r.full});return f.length?f.slice(0,8):res.slice(0,3)}
 function nice(d){return String(d).toLowerCase().replace(/(^|[\s(\/])([a-zà-ú])/g,function(m,a,b){return a+b.toUpperCase()}).replace(/\b(Kg|Gr|Ml|Lt|Cx|Fd|Bd|Pc|Pct|Un|De|Da|Do|Com|Sem|E)\b/g,function(s){return s.toLowerCase()}).replace(/^./,function(c){return c.toUpperCase()})}
 function linha(p){var x=preco(p);var s=nice(p.desc)+' *'+x.un+'*'+(kgItem(p)?' kg':'');if(!x.pr&&x.un!==x.tot&&x.emb)s+=' ('+x.emb.toLowerCase()+' '+x.tot+')';var f=faixas(p);if(f.length)s+=' ('+f.join(' · ')+')';return s}
 
