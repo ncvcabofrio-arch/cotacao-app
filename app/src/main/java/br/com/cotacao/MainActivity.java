@@ -306,22 +306,24 @@ public class MainActivity extends Activity {
                     String cookie = CookieManager.getInstance().getCookie(SITE);
                     for (int i = 0; i < arr.length() && i < 10; i++) {
                         JSONObject o = arr.getJSONObject(i);
-                        String u = o.optString("u");
-                        if (!u.startsWith("https://")) continue;
+                        String nomeBase = o.optString("c", String.valueOf(i)).replaceAll("[^0-9A-Za-z]", "");
                         js("window.__cotadorFotos&&window.__cotadorFotos('Baixando foto " + (i + 1) + " de " + Math.min(arr.length(), 10) + "…')");
-                        try {
-                            HttpURLConnection c = (HttpURLConnection) new URL(u).openConnection();
-                            c.setConnectTimeout(15000); c.setReadTimeout(20000);
-                            if (cookie != null && u.contains("distribuidordealimentos.com")) c.setRequestProperty("Cookie", cookie);
-                            String ext = u.toLowerCase().contains(".png") ? ".png" : u.toLowerCase().contains(".webp") ? ".webp" : ".jpg";
-                            String nome = o.optString("c", String.valueOf(i)).replaceAll("[^0-9A-Za-z]", "") + ext;
-                            File f = new File(dir, nome);
-                            try (InputStream in = c.getInputStream(); OutputStream out = new FileOutputStream(f)) {
-                                byte[] buf = new byte[16384]; int n;
-                                while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
-                            }
-                            if (f.length() > 500) uris.add(Uri.parse("content://br.com.cotacao.fotos/" + f.getName()));
-                        } catch (Exception e) { }
+                        for (String u : new String[]{o.optString("u"), o.optString("t")}) {
+                            if (u == null || !u.startsWith("https://")) continue;
+                            try {
+                                HttpURLConnection c = (HttpURLConnection) new URL(u).openConnection();
+                                c.setConnectTimeout(15000); c.setReadTimeout(20000);
+                                if (cookie != null && u.contains("distribuidordealimentos.com")) c.setRequestProperty("Cookie", cookie);
+                                if (c.getResponseCode() != 200) continue;
+                                String ext = u.toLowerCase().contains(".png") ? ".png" : u.toLowerCase().contains(".webp") ? ".webp" : ".jpg";
+                                File f = new File(dir, (nomeBase.isEmpty() ? "f" + i : nomeBase) + ext);
+                                try (InputStream in = c.getInputStream(); OutputStream out = new FileOutputStream(f)) {
+                                    byte[] buf = new byte[16384]; int n;
+                                    while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                                }
+                                if (f.length() > 500) { uris.add(Uri.parse("content://br.com.cotacao.fotos/" + f.getName())); break; }
+                            } catch (Exception e) { }
+                        }
                     }
                     if (uris.isEmpty()) { js("window.__cotadorFotos&&window.__cotadorFotos('erro')"); return; }
                     runOnUiThread(() -> {
