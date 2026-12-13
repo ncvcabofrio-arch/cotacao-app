@@ -19,6 +19,13 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
+import androidx.core.content.FileProvider;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.util.ArrayList;
 import android.app.DownloadManager;
 import android.database.Cursor;
 import android.os.Environment;
@@ -288,6 +295,49 @@ public class MainActivity extends Activity {
             try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return ""; }
         }
         @JavascriptInterface public void updateApp() { runOnUiThread(() -> baixarAtualizacao()); }
+        @JavascriptInterface public void sharePhotos(String json) {
+            new Thread(() -> {
+                try {
+                    JSONArray arr = new JSONArray(json);
+                    File dir = new File(getCacheDir(), "fotos");
+                    dir.mkdirs();
+                    File[] velhas = dir.listFiles();
+                    if (velhas != null) for (File f : velhas) f.delete();
+                    ArrayList<Uri> uris = new ArrayList<>();
+                    String cookie = CookieManager.getInstance().getCookie(SITE);
+                    for (int i = 0; i < arr.length() && i < 10; i++) {
+                        JSONObject o = arr.getJSONObject(i);
+                        String u = o.optString("u");
+                        if (!u.startsWith("https://")) continue;
+                        js("window.__cotadorFotos&&window.__cotadorFotos('Baixando foto " + (i + 1) + " de " + Math.min(arr.length(), 10) + "…')");
+                        try {
+                            HttpURLConnection c = (HttpURLConnection) new URL(u).openConnection();
+                            c.setConnectTimeout(15000); c.setReadTimeout(20000);
+                            if (cookie != null && u.contains("distribuidordealimentos.com")) c.setRequestProperty("Cookie", cookie);
+                            String ext = u.toLowerCase().contains(".png") ? ".png" : u.toLowerCase().contains(".webp") ? ".webp" : ".jpg";
+                            String nome = o.optString("c", String.valueOf(i)).replaceAll("[^0-9A-Za-z]", "") + ext;
+                            File f = new File(dir, nome);
+                            try (InputStream in = c.getInputStream(); OutputStream out = new FileOutputStream(f)) {
+                                byte[] buf = new byte[16384]; int n;
+                                while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                            }
+                            if (f.length() > 500) uris.add(FileProvider.getUriForFile(MainActivity.this, "br.com.cotacao.fotos", f));
+                        } catch (Exception e) { }
+                    }
+                    if (uris.isEmpty()) { js("window.__cotadorFotos&&window.__cotadorFotos('erro')"); return; }
+                    runOnUiThread(() -> {
+                        Intent i = new Intent(Intent.ACTION_SEND_MULTIPLE);
+                        i.setType("image/*");
+                        i.putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris);
+                        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        i.setPackage("com.whatsapp");
+                        try { startActivity(i); }
+                        catch (Exception e) { i.setPackage(null); startActivity(Intent.createChooser(i, "Enviar fotos")); }
+                        js("window.__cotadorFotos&&window.__cotadorFotos('ok')");
+                    });
+                } catch (Exception e) { js("window.__cotadorFotos&&window.__cotadorFotos('erro')"); }
+            }).start();
+        }
         @JavascriptInterface public void awake(boolean on) {
             runOnUiThread(() -> {
                 if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);

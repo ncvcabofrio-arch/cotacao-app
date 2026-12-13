@@ -9,7 +9,7 @@ let falhas = 0;
 function ok(cond, nome) { if (cond) console.log('  ok   ' + nome); else { console.log('  FALHOU ' + nome); falhas++; } }
 
 const CATALOGO = { em: new Date().toISOString(), itens: [
-  { cod: '5145', desc: 'FILE FGO IND. S/SASSAMI LEVO CX/20KG', opts: ['CX/20 - R$ 299,80 - Unidade: R$ 14,99'], tiers: ['2cx 14,89', '4cx 14,79'], promo: true, esg: false },
+  { cod: '5145', img: 'https://www.distribuidordealimentos.com/fotos/5145.jpg', desc: 'FILE FGO IND. S/SASSAMI LEVO CX/20KG', opts: ['CX/20 - R$ 299,80 - Unidade: R$ 14,99'], tiers: ['2cx 14,89', '4cx 14,79'], promo: true, esg: false },
   { cod: '3879', desc: 'CREME DE LEITE 17%CARTONADO ITAMBE 1,01KG', opts: ['UN/1 - R$ 17,89', 'CX/12 - R$ 214,68 - Unidade: R$ 17,89'], tiers: [], promo: false, esg: false },
   { cod: '3668', desc: 'CREME CULINARIO LECO 1LT', opts: ['LT/1 - R$ 16,29'], tiers: [], promo: false, esg: false },
   { cod: '272401', desc: 'MARGARINA PRIMOR 75% BD15KG', opts: ['BD/15 - R$ 149,85 - Unidade: R$ 9,99'], tiers: [], promo: true, esg: false },
@@ -144,6 +144,20 @@ ok(z.root.getElementById('out').value !== '', 'primeiro toque só pede confirma�
 bz.dispatchEvent(new z.w.MouseEvent('click', { bubbles: true }));
 ok(z.root.getElementById('out').value === '' && z.root.getElementById('msg').value === '' && z.root.querySelectorAll('.card .q').length === 0, 'segundo toque zera a cotação');
 
+
+console.log('11. Fotos dos produtos');
+let fotosEnviadas = null;
+const fo = abrirApp({ sharePhotos: (j) => { fotosEnviadas = JSON.parse(j); } });
+fo.estado.compartilhado = MSG; fo.w.__cotadorShared();
+ok(!!fo.root.querySelector('img.th[src*="5145.jpg"]'), 'mostra a miniatura do produto na opção');
+const bf = fo.root.getElementById('fotos');
+ok(bf.style.display === '' && /\(1\)/.test(bf.textContent), 'botão Enviar fotos aparece com 1 foto marcada');
+bf.dispatchEvent(new fo.w.MouseEvent('click', { bubbles: true }));
+ok(fotosEnviadas && fotosEnviadas.length === 1 && /5145\.jpg$/.test(fotosEnviadas[0].u), 'manda a foto do filé marcado');
+const dc = new JSDOM('<div class="product-card"><img src="/img/sem-foto.png"><div class="product-card__name">X</div>Código: 1</div><div class="product-card"><img data-src="/fotos/2.jpg" src="data:image/gif;base64,AA"><div class="product-card__name">Y</div>Código: 2</div>', { url: 'https://www.distribuidordealimentos.com/' });
+const lidos = fo.w.__cotadorLerCards(dc.window.document);
+ok(lidos[0].img === '' && lidos[1].img === 'https://www.distribuidordealimentos.com/fotos/2.jpg', 'pega a foto certa do card e ignora a imagem de "sem foto"');
+ok(!fo.root.querySelector('img.th[src*="3879"]'), 'produto sem foto não mostra miniatura');
 
 console.log('10. Botão de atualizar o app');
 let chamouUpdate = false;
