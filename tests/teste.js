@@ -38,7 +38,8 @@ const CATALOGO = { em: new Date().toISOString(), itens: [
   { cod: '90003', desc: 'CONTRA FILE RESF DO MESTRE MINERVA PUL', opts: ['PC/5 - R$ 281,82 - Unidade: R$ 56,36'], tiers: [], promo: false, esg: false },
   { cod: '90004', desc: 'CONTRA FILE RESF FRIBEV CX25KG', opts: ['CX/22 - R$ 1.077,78 - Unidade: R$ 48,99'], tiers: [], promo: false, esg: false },
   { cod: '90005', desc: 'DRUMET FRANGO PCT DIPLOMATA LEVO CX 18KG', opts: ['CX/18 - R$ 300,00 - Unidade: R$ 16,67'], tiers: [], promo: false, esg: false },
-  { cod: '90012', desc: 'MEIO DA ASA FRANGO TEMPERADO LAR CX26X700GR', opts: ['CX/26 - R$ 400,00 - Unidade: R$ 15,38'], tiers: [], promo: false, esg: false },
+  { cod: '272978', desc: 'MEIO DA ASA FRANGO TEMPERADO LAR CX26X700GR', opts: ['CX/18,2 - R$ 691,42 - Unidade: R$ 37,99'], tiers: [], promo: false, esg: false },
+  { cod: '273605', desc: 'MEIO DA ASA FGO LAR CX18KG', opts: ['CX/18 - R$ 467,82 - Unidade: R$ 25,99'], tiers: [], promo: false, esg: false },
   { cod: '90006', desc: 'CUPIM BOV (A) CONG. FRIBEV CX20KG', opts: ['CX/20 - R$ 700,00 - Unidade: R$ 35,00'], tiers: [], promo: false, esg: false },
   { cod: '90007', desc: 'Q. COALHO ESPETO QUATA CX 20X300GR', opts: ['CX/20 - R$ 120,00 - Unidade: R$ 6,00'], tiers: [], promo: false, esg: false },
   { cod: '90008', desc: 'Q. COALHO ESP.C/OREG QUATA 20X300GR', opts: ['CX/20 - R$ 118,00 - Unidade: R$ 5,90'], tiers: [], promo: false, esg: false },
@@ -240,7 +241,7 @@ ok(!qs.some(x => /Favor/i.test(x.q)), '"Favor cotar com a marca" não vira item'
 ok(qs.every(x => !/⁠/.test(x.q)), 'caractere invisível do WhatsApp some do nome');
 ok(/^X .*Miolo Alcatra/i.test(ach(/alcatra/i).ops[0] || ''), 'coração da alcatra = miolo da alcatra');
 ok(ach(/contra/i).ops.slice(0, 2).some(o => /Contra File Grill/i.test(o)), 'contra filé grill aparece no topo mesmo sem igual exato');
-ok(/^X .*Meio da Asa/i.test(ach(/tulipa/i).ops[0] || '') && !ach(/tulipa/i).ops.some(o => /Drumet/i.test(o)), 'tulipa = meio da asa (não drumete)');
+ok(/^X .*Meio da Asa Fgo Lar/i.test(ach(/tulipa/i).ops[0] || '') && ach(/tulipa/i).ops.some(o => /Temperado/i.test(o)) && !ach(/tulipa/i).ops.some(o => /Drumet/i.test(o)), 'tulipa = meio da asa (não drumete)');
 ok(/^X .*Drumet/i.test(ach(/coxinha/i).ops[0] || ''), 'coxinha da asa = drumete');
 ok(ach(/cupim/i).ops.length > 0 && !/^X /.test(ach(/cupim/i).ops[0]), 'cupim grill mostra cupins para escolher, sem marcar');
 ok(/^X .*Sassami/i.test(ach(/sassami/i).ops[0] || ''), '"levo pra 2cx 14,63" não atrapalha');
