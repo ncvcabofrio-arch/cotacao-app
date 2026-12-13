@@ -87,6 +87,11 @@ root.innerHTML='<style>*{box-sizing:border-box;min-width:0;font-family:system-ui
 '<div class="card"><b>Promoções ativas</b><div id="pl"></div></div></div>'+
 '<div class="bot" id="bot"><button id="cp">Copiar</button><button class="wa" id="wa">Enviar no WhatsApp</button></div></div>';
 function $(s){return root.getElementById(s)}
+var NID=0;
+function rotulo(el){if(el.id==='out')return'Editar cotação';if(el.id==='msg')return'Mensagem do cliente';if(el.dataset&&el.dataset.s!=null)return'Procurar outro produto';if(el.id==='pc')return'Código do produto';if(el.id==='pp'||(el.dataset&&el.dataset.op!=null))return'Preço';if(el.id==='pf')return'Faixas (ex: 3cx 14,39 · 5cx 14,19)';return el.placeholder||'Digite'}
+function editarNativo(e){if(!APP||!APP.prompt)return;var el=e.target;if(!el||!el.tagName)return;var tg=el.tagName.toLowerCase();var ty=(el.getAttribute('type')||'text').toLowerCase();if(!(tg==='textarea'||(tg==='input'&&/^(text|search|number|tel)$/.test(ty))))return;e.preventDefault();e.stopPropagation();try{el.blur()}catch(x){}if(!el.dataset.nid)el.dataset.nid='n'+(++NID);var num=el.getAttribute('inputmode')==='decimal'||el.getAttribute('inputmode')==='numeric';APP.prompt(rotulo(el),el.value||'',el.dataset.nid,tg==='textarea',num)}
+root.addEventListener('click',editarNativo,true);
+window.__nativeSet=function(nid,txt){var el=root.querySelector('[data-nid="'+nid+'"]');if(!el)return;el.value=txt;el.dispatchEvent(new Event('input',{bubbles:true,composed:true}));el.dispatchEvent(new Event('change',{bubbles:true,composed:true}));if(el.id==='msg'&&typeof parse==='function')parse()};
 var view='c';
 function show(v){view=v;$('vc').style.display=v==='c'?'':'none';$('vt').style.display=v==='t'?'':'none';$('bot').style.display=v==='c'?'':'none';$('bg').scrollTop=0;if(v==='t')plist()}
 function abrir(){host.style.display='';fab.style.display='none'}

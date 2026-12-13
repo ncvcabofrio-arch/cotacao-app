@@ -19,6 +19,10 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
+import android.widget.EditText;
+import android.app.AlertDialog;
+import android.text.InputType;
+import android.view.Gravity;
 
 import com.google.mlkit.vision.common.InputImage;
 import com.google.mlkit.vision.text.Text;
@@ -45,6 +49,9 @@ public class MainActivity extends Activity {
         script = readAsset("cotador.js");
         web = new WebView(this);
         setContentView(web);
+        web.setFocusable(true);
+        web.setFocusableInTouchMode(true);
+        web.requestFocus();
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
@@ -187,6 +194,31 @@ public class MainActivity extends Activity {
             Intent i = new Intent(Intent.ACTION_GET_CONTENT);
             i.setType("image/*");
             startActivityForResult(Intent.createChooser(i, "Escolha o print da promoção"), PICK);
+        }
+        @JavascriptInterface public void prompt(String title, String value, String nid, boolean multi, boolean numeric) {
+            runOnUiThread(() -> {
+                EditText et = new EditText(MainActivity.this);
+                et.setText(value == null ? "" : value);
+                if (multi) {
+                    et.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+                    et.setMinLines(8); et.setMaxLines(16); et.setGravity(Gravity.TOP | Gravity.START);
+                } else if (numeric) {
+                    et.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+                    et.setKeyListener(android.text.method.DigitsKeyListener.getInstance("0123456789,."));
+                } else {
+                    et.setInputType(InputType.TYPE_CLASS_TEXT);
+                }
+                et.setSelection(et.getText().length());
+                AlertDialog d = new AlertDialog.Builder(MainActivity.this)
+                    .setTitle(title)
+                    .setView(et)
+                    .setPositiveButton("OK", (dlg, w) -> js("window.__nativeSet&&window.__nativeSet(" + JSONObject.quote(nid) + "," + JSONObject.quote(et.getText().toString()) + ")"))
+                    .setNegativeButton("Cancelar", null)
+                    .create();
+                d.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
+                d.show();
+                et.requestFocus();
+            });
         }
         @JavascriptInterface public void awake(boolean on) {
             runOnUiThread(() -> {
