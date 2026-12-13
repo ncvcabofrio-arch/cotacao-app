@@ -285,9 +285,16 @@ public class MainActivity extends Activity {
             } else {
                 cv.drawText("sem foto", fr.centerX(), fr.centerY() + 9, semFoto);
             }
-            String pr = o.optString("p");
-            float largPreco = preco.measureText(pr);
-            cv.drawText(pr, W - pad, y + 100, preco);
+            ArrayList<String> precos = new ArrayList<>();
+            precos.add(o.optString("p"));
+            JSONArray ex = o.optJSONArray("e");
+            if (ex != null) for (int q = 0; q < ex.length() && q < 2; q++) precos.add(ex.optString(q));
+            float tam = precos.size() > 1 ? 48 : 60;
+            preco.setTextSize(tam);
+            float largPreco = 0;
+            for (String pz : precos) largPreco = Math.max(largPreco, preco.measureText(pz));
+            float py = y + (precos.size() > 1 ? 80 : 100);
+            for (String pz : precos) { cv.drawText(pz, W - pad, py, preco); py += tam + 14; }
             float tx = pad + foto + 30, larg = W - pad - largPreco - 30 - tx;
             ArrayList<String> ln = quebrar(o.optString("n"), nome, larg, 2);
             float ty = y + 78;

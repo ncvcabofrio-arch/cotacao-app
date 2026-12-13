@@ -66,6 +66,7 @@ ok(/Creme de Leite.*17,89/i.test(out), 'creme de leite com 17,89');
 ok(/Margarina Primor.*\*9,99\*/i.test(out), 'margarina Primor com 9,99');
 ok(/Levo.*\*14,99\*/i.test(out), 'filé de frango Levo com 14,99');
 ok(/2cx 14,89/.test(out), 'faixa por quantidade do filé');
+ok(/\*14,99\* kg · cx 20kg \*299,80\*/.test(out), 'preço do kg e da caixa com o mesmo destaque');
 ok(/• Palmito\n/.test(out), 'item que não existe fica sem preço');
 ok(/Panga.*\*15,00\*/i.test(out), 'peixe panga acha o filé de panga');
 ok(/Tilapia.*\*40,00\*/i.test(out), 'peixe tilápia acha o filé de tilápia');
@@ -178,8 +179,10 @@ const cardFile = [...pm.root.querySelectorAll('.card')].find(c => c.querySelecto
 const ci2 = cardFile.dataset.i;
 pm.w.__nativeSet('pr:' + ci2 + ':0', '13,90');
 ok(/Levo.*\*13,90\*/i.test(pm.root.getElementById('out').value), 'texto sai com o preço ajustado 13,90');
+ok(/\*13,90\* kg · cx 20kg \*278,00\*/.test(pm.root.getElementById('out').value), 'preço da caixa acompanha o preço ajustado');
 pm.root.getElementById('cardimg').dispatchEvent(new pm.w.MouseEvent('click', { bubbles: true }));
 ok(cartao2 && cartao2.some(x => /Levo/.test(x.n) && /^13,90/.test(x.p) && /5145_1\.jpg/.test(x.g)), 'imagem sai com o preço ajustado e a foto grande');
+ok(cartao2 && cartao2.some(x => /Levo/.test(x.n) && x.e && x.e.some(e => /278,00/.test(e))), 'imagem leva o preço da caixa junto');
 pm.w.__nativeSet('pr:' + ci2 + ':0', '');
 ok(/Levo.*\*14,99\*/i.test(pm.root.getElementById('out').value), 'apagar o preço ajustado volta ao normal');
 
