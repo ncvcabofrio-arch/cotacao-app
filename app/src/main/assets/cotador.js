@@ -64,7 +64,7 @@ function calc(p){var b=base(p),d=p.desc.toUpperCase();var pr=promoDe(p),pv=pr?nu
   else if(m1&&w1){main=v2/w1[0];uni=w1[1];ex.push((lab||'un')+' '+br(v2))}
   else if(w2&&w2[0]>0){main=v2/w2[0];uni=w2[1];ex.push((lab||'un')+' '+br(v2))}
   else{main=v2;uni=''}}
- if(main!=null&&(uni==='kg'||uni==='L')&&main>999&&b0!=null&&b0<999){main=pv!=null?pv:b0;uni='';ex=[]}
+ if(main!=null&&(uni==='kg'||uni==='L')&&main>999&&b0!=null&&b0<999){main=pv!=null?pv:b0;uni=b.T==='PT'?'pacote':lab;ex=[]}
  return{main:main,uni:uni,ex:ex,pr:pr,b0:b0,ign:ign}}
 function preco0(p){var c=calc(p);return{un:br(c.main)}}
 function preco(p){var c=calc(p);return{un:br(c.main),pr:c.pr}}

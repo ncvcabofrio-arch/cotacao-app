@@ -214,7 +214,7 @@ const lr = abrirApp();
 lr.estado.compartilhado = `• Amido de milho\n• Arroz\n• Massa de lasanha\n• Calabresa lisa\n• Catupiry sem amido`; lr.w.__cotadorShared();
 const olr = lr.root.getElementById('out').value;
 ok(!/Milho Verde/i.test(olr), 'amido de milho não vira milho verde');
-ok(!/4\.984/.test(olr) && /Arroz.*\*24,92\*/i.test(olr), 'arroz não sai com preço por kg absurdo');
+ok(!/4\.984/.test(olr) && /Arroz.*\*24,92\* pacote/i.test(olr), 'arroz sai com o preço do pacote');
 ok(/Massa Lasanha Massa Leve/i.test(olr) && !/Lasanha Frango/i.test(olr), 'massa de lasanha marca a massa, não a lasanha pronta');
 ok(/Calabresa Rezende.*\*15,99\*/i.test(olr), 'calabresa lisa já sai cotada');
 ok(/Requeijao Crem Trad Catupiry Bis/i.test(olr), 'catupiry prefere a bisnaga');
