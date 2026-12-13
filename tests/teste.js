@@ -170,6 +170,19 @@ ok(cartao && cartao.itens.some(x => /Levo/.test(x.n) && /^14,99/.test(x.p) && /5
 ok(cartao && cartao.itens.every(x => x.p && x.n), 'todos os itens marcados têm nome e preço');
 ok(!!ci.root.querySelector('.op .tx') && /flex:none/.test(ci.root.querySelector('style').textContent), 'preço fica preso à direita (não vaza)');
 
+console.log('13. Preço ajustado à mão vale no texto e na imagem');
+let cartao2 = null;
+const pm = abrirApp({ shareCard: (j) => { cartao2 = JSON.parse(j); } });
+pm.estado.compartilhado = MSG; pm.w.__cotadorShared();
+const cardFile = [...pm.root.querySelectorAll('.card')].find(c => c.querySelector('.q') && /Filé de frango/.test(c.querySelector('.q').textContent));
+const ci2 = cardFile.dataset.i;
+pm.w.__nativeSet('pr:' + ci2 + ':0', '13,90');
+ok(/Levo.*\*13,90\*/i.test(pm.root.getElementById('out').value), 'texto sai com o preço ajustado 13,90');
+pm.root.getElementById('cardimg').dispatchEvent(new pm.w.MouseEvent('click', { bubbles: true }));
+ok(cartao2 && cartao2.some(x => /Levo/.test(x.n) && /^13,90/.test(x.p) && /5145_1\.jpg/.test(x.g)), 'imagem sai com o preço ajustado e a foto grande');
+pm.w.__nativeSet('pr:' + ci2 + ':0', '');
+ok(/Levo.*\*14,99\*/i.test(pm.root.getElementById('out').value), 'apagar o preço ajustado volta ao normal');
+
 console.log('10. Botão de atualizar o app');
 let chamouUpdate = false;
 const u = abrirApp({ versionCode: () => 1, versionName: () => '1.0', updateApp: () => { chamouUpdate = true; } });

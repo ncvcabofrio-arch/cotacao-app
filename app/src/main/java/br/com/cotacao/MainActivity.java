@@ -256,17 +256,17 @@ public class MainActivity extends Activity {
     }
 
     Bitmap desenharCartao(JSONArray arr, int ini, int fim, String titulo) throws Exception {
-        int W = 1080, pad = 36, topo = 10, linhaH = 230, foto = 180;
+        int W = 1280, pad = 40, topo = 16, linhaH = 260, foto = 220;
         int H = topo + (fim - ini) * linhaH + 20;
         Bitmap b = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
         Canvas cv = new Canvas(b);
         cv.drawColor(Color.WHITE);
         Paint nome = new Paint(Paint.ANTI_ALIAS_FLAG);
-        nome.setColor(Color.parseColor("#111111")); nome.setTextSize(40); nome.setTypeface(Typeface.DEFAULT_BOLD);
+        nome.setColor(Color.parseColor("#111111")); nome.setTextSize(46); nome.setTypeface(Typeface.DEFAULT_BOLD);
         Paint sub = new Paint(Paint.ANTI_ALIAS_FLAG);
-        sub.setColor(Color.parseColor("#666666")); sub.setTextSize(30);
+        sub.setColor(Color.parseColor("#666666")); sub.setTextSize(34);
         Paint preco = new Paint(Paint.ANTI_ALIAS_FLAG);
-        preco.setColor(Color.parseColor("#111111")); preco.setTextSize(52); preco.setTypeface(Typeface.DEFAULT_BOLD); preco.setTextAlign(Paint.Align.RIGHT);
+        preco.setColor(Color.parseColor("#111111")); preco.setTextSize(62); preco.setTypeface(Typeface.DEFAULT_BOLD); preco.setTextAlign(Paint.Align.RIGHT);
         Paint linha = new Paint(); linha.setColor(Color.parseColor("#E5E5E5")); linha.setStrokeWidth(2);
         Paint caixa = new Paint(Paint.ANTI_ALIAS_FLAG); caixa.setColor(Color.parseColor("#F2F2EE"));
         Paint semFoto = new Paint(Paint.ANTI_ALIAS_FLAG); semFoto.setColor(Color.parseColor("#999999")); semFoto.setTextSize(26); semFoto.setTextAlign(Paint.Align.CENTER);
@@ -275,7 +275,8 @@ public class MainActivity extends Activity {
             int y = topo + (i - ini) * linhaH;
             RectF fr = new RectF(pad, y + 20, pad + foto, y + 20 + foto);
             cv.drawRoundRect(fr, 18, 18, caixa);
-            Bitmap th = baixarThumb(o.optString("t"));
+            Bitmap th = baixarThumb(o.optString("g"));
+            if (th == null) th = baixarThumb(o.optString("t"));
             if (th != null) {
                 float esc = Math.min(foto / (float) th.getWidth(), foto / (float) th.getHeight());
                 float w = th.getWidth() * esc, h = th.getHeight() * esc;
@@ -286,12 +287,12 @@ public class MainActivity extends Activity {
             }
             String pr = o.optString("p");
             float largPreco = preco.measureText(pr);
-            cv.drawText(pr, W - pad, y + 90, preco);
+            cv.drawText(pr, W - pad, y + 100, preco);
             float tx = pad + foto + 30, larg = W - pad - largPreco - 30 - tx;
             ArrayList<String> ln = quebrar(o.optString("n"), nome, larg, 2);
-            float ty = y + 70;
-            for (String l : ln) { cv.drawText(l, tx, ty, nome); ty += 48; }
-            for (String l : quebrar(o.optString("x"), sub, W - pad - tx, 2)) { cv.drawText(l, tx, ty + 4, sub); ty += 38; }
+            float ty = y + 78;
+            for (String l : ln) { cv.drawText(l, tx, ty, nome); ty += 56; }
+            for (String l : quebrar(o.optString("x"), sub, W - pad - tx, 2)) { cv.drawText(l, tx, ty + 4, sub); ty += 44; }
             if (i < fim - 1) cv.drawLine(pad, y + linhaH, W - pad, y + linhaH, linha);
         }
         return b;
@@ -423,7 +424,7 @@ public class MainActivity extends Activity {
                     File[] velhas = dir.listFiles();
                     if (velhas != null) for (File f : velhas) f.delete();
                     ArrayList<Uri> uris = new ArrayList<>();
-                    int porImg = 15, total = arr.length(), nImgs = (total + porImg - 1) / porImg;
+                    int porImg = 6, total = arr.length(), nImgs = (total + porImg - 1) / porImg;
                     for (int k = 0; k < nImgs; k++) {
                         js("window.__cotadorFotos&&window.__cotadorFotos('Montando imagem " + (k + 1) + " de " + nImgs + "…')");
                         int ini = k * porImg, fim = Math.min(total, ini + porImg);
