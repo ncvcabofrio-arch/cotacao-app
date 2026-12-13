@@ -19,6 +19,11 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
+import android.app.DownloadManager;
+import android.database.Cursor;
+import android.os.Environment;
+import android.os.Handler;
+import android.os.Looper;
 import android.widget.EditText;
 import android.app.AlertDialog;
 import android.text.InputType;
@@ -159,6 +164,58 @@ public class MainActivity extends Activity {
         });
     }
 
+    static final String APK = "https://github.com/ncvcabofrio-arch/cotacao-app/releases/download/app/cotacao.apk";
+    boolean baixando = false;
+
+    void baixarAtualizacao() {
+        if (baixando) return;
+        try {
+            DownloadManager dm = (DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE);
+            DownloadManager.Request r = new DownloadManager.Request(Uri.parse(APK));
+            r.setMimeType("application/vnd.android.package-archive");
+            r.setTitle("Cotação - versão nova");
+            r.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+            r.setDestinationInExternalFilesDir(this, Environment.DIRECTORY_DOWNLOADS, "cotacao-" + System.currentTimeMillis() + ".apk");
+            long id = dm.enqueue(r);
+            baixando = true;
+            acompanhar(dm, id);
+        } catch (Exception e) {
+            baixando = false;
+            js("window.__cotadorUpd&&window.__cotadorUpd('erro')");
+            try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(APK))); } catch (Exception x) { }
+        }
+    }
+
+    void acompanhar(DownloadManager dm, long id) {
+        new Handler(Looper.getMainLooper()).postDelayed(() -> {
+            try (Cursor c = dm.query(new DownloadManager.Query().setFilterById(id))) {
+                if (c == null || !c.moveToFirst()) { baixando = false; js("window.__cotadorUpd&&window.__cotadorUpd('erro')"); return; }
+                int st = c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
+                long feito = c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR));
+                long total = c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES));
+                if (st == DownloadManager.STATUS_SUCCESSFUL) {
+                    baixando = false;
+                    js("window.__cotadorUpd&&window.__cotadorUpd('pronto')");
+                    Uri u = dm.getUriForDownloadedFile(id);
+                    Intent i = new Intent(Intent.ACTION_VIEW);
+                    i.setDataAndType(u, "application/vnd.android.package-archive");
+                    i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(i);
+                } else if (st == DownloadManager.STATUS_FAILED) {
+                    baixando = false;
+                    js("window.__cotadorUpd&&window.__cotadorUpd('erro')");
+                } else {
+                    int pct = total > 0 ? (int) (100 * feito / total) : 0;
+                    js("window.__cotadorUpd&&window.__cotadorUpd('" + pct + "')");
+                    acompanhar(dm, id);
+                }
+            } catch (Exception e) {
+                baixando = false;
+                js("window.__cotadorUpd&&window.__cotadorUpd('erro')");
+            }
+        }, 1000);
+    }
+
     String readAsset(String n) {
         try (InputStream in = getAssets().open(n); BufferedReader br = new BufferedReader(new InputStreamReader(in, "UTF-8"))) {
             StringBuilder sb = new StringBuilder(); String l;
@@ -227,6 +284,10 @@ public class MainActivity extends Activity {
             if (u == null || !u.startsWith("https://github.com/ncvcabofrio-arch/cotacao-app/")) return;
             try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(u))); } catch (Exception e) { }
         }
+        @JavascriptInterface public String versionName() {
+            try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return ""; }
+        }
+        @JavascriptInterface public void updateApp() { runOnUiThread(() -> baixarAtualizacao()); }
         @JavascriptInterface public void awake(boolean on) {
             runOnUiThread(() -> {
                 if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);

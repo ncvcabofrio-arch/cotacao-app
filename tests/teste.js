@@ -144,5 +144,17 @@ ok(z.root.getElementById('out').value !== '', 'primeiro toque só pede confirma�
 bz.dispatchEvent(new z.w.MouseEvent('click', { bubbles: true }));
 ok(z.root.getElementById('out').value === '' && z.root.getElementById('msg').value === '' && z.root.querySelectorAll('.card .q').length === 0, 'segundo toque zera a cotação');
 
-console.log(falhas ? `\n${falhas} TESTE(S) FALHARAM` : '\nTodos os testes passaram');
-process.exit(falhas ? 1 : 0);
+
+console.log('10. Botão de atualizar o app');
+let chamouUpdate = false;
+const u = abrirApp({ versionCode: () => 1, versionName: () => '1.0', updateApp: () => { chamouUpdate = true; } });
+u.w.fetch = () => Promise.resolve({ json: () => Promise.resolve({ body: 'versionCode=99' }) });
+ok(/1\.0/.test(u.root.getElementById('appv').textContent), 'mostra a versão instalada');
+u.root.getElementById('appchk').dispatchEvent(new u.w.MouseEvent('click', { bubbles: true }));
+setTimeout(() => {
+  ok(/Baixar e instalar/.test(u.root.getElementById('appchk').textContent), 'acha a versão nova');
+  u.root.getElementById('appchk').dispatchEvent(new u.w.MouseEvent('click', { bubbles: true }));
+  ok(chamouUpdate, 'segundo toque baixa e instala');
+  console.log(falhas ? `\n${falhas} TESTE(S) FALHARAM` : '\nTodos os testes passaram');
+  process.exit(falhas ? 1 : 0);
+}, 300);
