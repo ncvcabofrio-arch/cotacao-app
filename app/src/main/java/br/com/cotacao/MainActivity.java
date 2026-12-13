@@ -256,17 +256,11 @@ public class MainActivity extends Activity {
     }
 
     Bitmap desenharCartao(JSONArray arr, int ini, int fim, String titulo) throws Exception {
-        int W = 1080, pad = 36, topo = 150, linhaH = 230, foto = 180;
-        int H = topo + (fim - ini) * linhaH + 40;
+        int W = 1080, pad = 36, topo = 10, linhaH = 230, foto = 180;
+        int H = topo + (fim - ini) * linhaH + 20;
         Bitmap b = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
         Canvas cv = new Canvas(b);
         cv.drawColor(Color.WHITE);
-        Paint fundo = new Paint(Paint.ANTI_ALIAS_FLAG);
-        fundo.setColor(Color.parseColor("#111111"));
-        cv.drawRect(0, 0, W, topo - 30, fundo);
-        Paint tit = new Paint(Paint.ANTI_ALIAS_FLAG);
-        tit.setColor(Color.parseColor("#FFE600")); tit.setTextSize(56); tit.setTypeface(Typeface.DEFAULT_BOLD);
-        cv.drawText(titulo, pad, 82, tit);
         Paint nome = new Paint(Paint.ANTI_ALIAS_FLAG);
         nome.setColor(Color.parseColor("#111111")); nome.setTextSize(40); nome.setTypeface(Typeface.DEFAULT_BOLD);
         Paint sub = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -433,7 +427,7 @@ public class MainActivity extends Activity {
                     for (int k = 0; k < nImgs; k++) {
                         js("window.__cotadorFotos&&window.__cotadorFotos('Montando imagem " + (k + 1) + " de " + nImgs + "…')");
                         int ini = k * porImg, fim = Math.min(total, ini + porImg);
-                        Bitmap b = desenharCartao(arr, ini, fim, titulo + (nImgs > 1 ? " (" + (k + 1) + "/" + nImgs + ")" : ""));
+                        Bitmap b = desenharCartao(arr, ini, fim, "");
                         File f = new File(dir, "cotacao" + (k + 1) + ".png");
                         try (OutputStream out = new FileOutputStream(f)) { b.compress(Bitmap.CompressFormat.PNG, 100, out); }
                         uris.add(Uri.parse("content://br.com.cotacao.fotos/" + f.getName()));
