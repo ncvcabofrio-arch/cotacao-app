@@ -220,6 +220,13 @@ public class MainActivity extends Activity {
                 et.requestFocus();
             });
         }
+        @JavascriptInterface public int versionCode() {
+            try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionCode; } catch (Exception e) { return 0; }
+        }
+        @JavascriptInterface public void openUrl(String u) {
+            if (u == null || !u.startsWith("https://github.com/ncvcabofrio-arch/cotacao-app/")) return;
+            try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(u))); } catch (Exception e) { }
+        }
         @JavascriptInterface public void awake(boolean on) {
             runOnUiThread(() -> {
                 if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);

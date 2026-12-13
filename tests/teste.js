@@ -1,0 +1,116 @@
+// Testes do app Cotação. Rodam no GitHub antes de gerar o app.
+// Se algum falhar, o app NÃO é gerado e a versão anterior continua no link.
+const fs = require('fs');
+const path = require('path');
+const { JSDOM } = require('jsdom');
+const codigo = fs.readFileSync(path.join(__dirname, '..', 'app/src/main/assets/cotador.js'), 'utf8');
+
+let falhas = 0;
+function ok(cond, nome) { if (cond) console.log('  ok   ' + nome); else { console.log('  FALHOU ' + nome); falhas++; } }
+
+const CATALOGO = { em: new Date().toISOString(), itens: [
+  { cod: '5145', desc: 'FILE FGO IND. S/SASSAMI LEVO CX/20KG', opts: ['CX/20 - R$ 299,80 - Unidade: R$ 14,99'], tiers: ['2cx 14,89', '4cx 14,79'], promo: true, esg: false },
+  { cod: '3879', desc: 'CREME DE LEITE 17%CARTONADO ITAMBE 1,01KG', opts: ['UN/1 - R$ 17,89', 'CX/12 - R$ 214,68 - Unidade: R$ 17,89'], tiers: [], promo: false, esg: false },
+  { cod: '3668', desc: 'CREME CULINARIO LECO 1LT', opts: ['LT/1 - R$ 16,29'], tiers: [], promo: false, esg: false },
+  { cod: '272401', desc: 'MARGARINA PRIMOR 75% BD15KG', opts: ['BD/15 - R$ 149,85 - Unidade: R$ 9,99'], tiers: [], promo: true, esg: false },
+  { cod: '273975', desc: 'CARNE MOIDA BOV ALFAMA CX9X1KG', opts: ['CX/9 - R$ 278,91 - Unidade: R$ 30,99'], tiers: [], promo: false, esg: false },
+  { cod: '41', desc: 'FILE DE PANGA CONG CX10KG', opts: ['CX/10 - R$ 150,00 - Unidade: R$ 15,00'], tiers: [], promo: false, esg: false },
+  { cod: '42', desc: 'FILE DE TILAPIA CONG CX5KG', opts: ['CX/5 - R$ 200,00 - Unidade: R$ 40,00'], tiers: [], promo: false, esg: false },
+  { cod: '272509', desc: 'ALCATRA C/MAMINHA RESF RAMAX', opts: ['PC/5 - R$ 227,45 - Unidade: R$ 45,49'], tiers: [], promo: false, esg: false }
+]};
+
+function abrirApp(extra) {
+  const dom = new JSDOM('<!DOCTYPE html><html><body><a href="/sair">Sair</a></body></html>', { url: 'https://www.distribuidordealimentos.com/', runScripts: 'outside-only', pretendToBeVisual: true });
+  const w = dom.window;
+  w.localStorage.setItem('cotador_catalogo_v1', JSON.stringify(CATALOGO));
+  const estado = { compartilhado: '', enviado: '' };
+  w.App = Object.assign({
+    paste: () => '', copy: () => {}, share: (t) => { estado.enviado = t; }, shared: () => { const t = estado.compartilhado; estado.compartilhado = ''; return t; },
+    ocrResult: () => '[]', awake: () => {}, versionCode: () => 999, prompt: () => {}, pickImage: () => {}, openUrl: () => {}
+  }, extra || {});
+  w.fetch = () => Promise.reject(new Error('sem rede no teste'));
+  w.eval(codigo);
+  const host = [...w.document.body.children].find(e => e.shadowRoot);
+  return { w, root: host && host.shadowRoot, estado };
+}
+
+const MSG = `📋 LISTA DE ITENS PARA COTAÇÃO
+
+Olá! Segue a lista de produtos para cotação.
+
+🥫 MERCEARIA E CONSERVAS
+• Creme de leite
+• Margarina Primor 15 kg
+• Palmito
+
+🧀 FRIOS, CARNES E CONGELADOS
+• Filé de frango
+• Carne moída
+• Peixe panga
+• Peixe tilapia
+
+Agradeço desde já!`;
+
+console.log('1. Abre o app');
+let { w, root, estado } = abrirApp();
+ok(!!root, 'tela da cotação aparece');
+
+console.log('2. Cotação a partir da mensagem do cliente');
+estado.compartilhado = MSG; w.__cotadorShared();
+let out = root.getElementById('out').value;
+ok(/Creme de Leite.*17,89/i.test(out), 'creme de leite com 17,89');
+ok(/Margarina Primor.*\*9,99\*/i.test(out), 'margarina Primor com 9,99');
+ok(/Levo.*\*14,99\*/i.test(out), 'filé de frango Levo com 14,99');
+ok(/2cx 14,89/.test(out), 'faixa por quantidade do filé');
+ok(/• Palmito\n/.test(out), 'item que não existe fica sem preço');
+ok(/Panga.*\*15,00\*/i.test(out), 'peixe panga acha o filé de panga');
+ok(/Tilapia.*\*40,00\*/i.test(out), 'peixe tilápia acha o filé de tilápia');
+ok(/^📋 LISTA DE ITENS/.test(out) && /Agradeço desde já!$/.test(out), 'mantém cabeçalho e fechamento');
+
+console.log('3. Edição manual não é apagada');
+const ta = root.getElementById('out'); ta.dataset.nid = 'teste1';
+w.__nativeSet('teste1', 'TEXTO EDITADO');
+const botao = root.querySelector('.op');
+if (botao) botao.dispatchEvent(new w.MouseEvent('click', { bubbles: true, composed: true }));
+ok(root.getElementById('out').value === 'TEXTO EDITADO', 'texto editado continua depois de tocar numa opção');
+ok(root.getElementById('ednote').style.display === '', 'aviso de texto editado aparece');
+
+console.log('4. Leitura de print de promoção');
+const linhas = [
+  { t: 'PROMOÇÃO DA SEMANA', x: 200, y: 10, h: 12 }, { t: '14/12 ate entrega 21/12', x: 200, y: 30, h: 12 },
+  { t: '5145', x: 0, y: 60, h: 12 }, { t: 'FILE DE FRANGO SEM SASSAMI IND KG', x: 100, y: 60, h: 12 }, { t: 'LEVO', x: 400, y: 60, h: 12 }, { t: 'R$ 14,49', x: 500, y: 60, h: 12 }, { t: '3CX 14,39 5CX 14,19 10CX 13,99', x: 600, y: 60, h: 12 },
+  { t: '1554/272509', x: 0, y: 80, h: 12 }, { t: 'ALCATRA COM MAMINHA RESF KG', x: 100, y: 80, h: 12 }, { t: 'RAMAX/PULL', x: 400, y: 80, h: 12 }, { t: 'R$ 45,49', x: 500, y: 80, h: 12 }, { t: '2CX 45,29 4CX 44,98', x: 600, y: 80, h: 12 }
+];
+w.__cotadorOCR(JSON.stringify(linhas));
+const ocr = root.getElementById('ocr');
+ok(/14,49/.test(ocr.innerHTML), 'lê o preço 14,49 do filé');
+ok(/3cx 14,39/.test(ocr.innerHTML), 'lê as faixas 3cx/5cx/10cx');
+const ate = root.getElementById('oate') && root.getElementById('oate').value;
+ok(/^\d{4}-12-21$/.test(ate || ''), 'validade 21/12 (não confunde código 1554/272509 com data) — lido: ' + ate);
+root.getElementById('osave').dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
+let promos = JSON.parse(w.localStorage.getItem('cotador_promos_v1') || '[]');
+ok(promos.some(p => p.cod === '5145' && p.preco === '14,49'), 'promoção do filé salva');
+w.__cotadorOCR(JSON.stringify(linhas));
+root.getElementById('osave').dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
+promos = JSON.parse(w.localStorage.getItem('cotador_promos_v1') || '[]');
+ok(promos.filter(p => p.cod === '5145').length === 1, 'ler o mesmo print duas vezes não duplica');
+
+console.log('5. Promoção vale na cotação');
+estado.compartilhado = MSG; w.__cotadorShared();
+out = root.getElementById('out').value;
+ok(/Levo.*\*14,49\*/i.test(out), 'filé sai com o preço da promoção 14,49');
+
+console.log('6. Enviar promoções para o outro celular');
+root.getElementById('penv').dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
+ok(/COTPROMO1:/.test(estado.enviado), 'gera a mensagem de promoções');
+const outro = abrirApp();
+outro.estado.compartilhado = estado.enviado; outro.w.__cotadorShared();
+const promos2 = JSON.parse(outro.w.localStorage.getItem('cotador_promos_v1') || '[]');
+ok(promos2.some(p => p.cod === '5145' && p.preco === '14,49'), 'o outro celular recebe as promoções');
+
+console.log('7. Botão Site não reabre a tela ao navegar');
+root.getElementById('ts').dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
+ok(w.sessionStorage.getItem('cot_site') === '1', 'lembra que está no modo site');
+
+console.log(falhas ? `\n${falhas} TESTE(S) FALHARAM` : '\nTodos os testes passaram');
+process.exit(falhas ? 1 : 0);

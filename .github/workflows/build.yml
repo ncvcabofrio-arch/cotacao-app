@@ -3,11 +3,30 @@ on:
   push: { branches: [main] }
   workflow_dispatch:
 permissions: { contents: write }
+concurrency: { group: gerar-app, cancel-in-progress: false }
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - name: Testes (se falhar, o app NÃO é gerado)
+        run: |
+          node --check app/src/main/assets/cotador.js
+          npm i --no-save jsdom@24 >/dev/null
+          node tests/teste.js
+
+      - name: Confere se a versão subiu
+        env: { GH_TOKEN: '${{ secrets.GITHUB_TOKEN }}' }
+        run: |
+          NOVA=$(grep -oP 'versionCode \K[0-9]+' app/build.gradle)
+          ANT=$(curl -s -H "Authorization: Bearer $GH_TOKEN" https://api.github.com/repos/${{ github.repository }}/releases/tags/app | grep -oP 'versionCode=\K[0-9]+' | head -1 || true)
+          echo "publicada=$ANT nova=$NOVA"
+          if [ -n "$ANT" ] && [ "$NOVA" -le "$ANT" ]; then echo "::error::Suba o versionCode em app/build.gradle (atual $NOVA, publicada $ANT)"; exit 1; fi
+          echo "VC=$NOVA" >> $GITHUB_ENV
+
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v4
@@ -18,5 +37,6 @@ jobs:
         with:
           tag_name: app
           name: Cotação (última versão)
+          body: "versionCode=${{ env.VC }}"
           make_latest: true
           files: cotacao.apk
