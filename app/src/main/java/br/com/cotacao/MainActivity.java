@@ -5,6 +5,8 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Rect;
 import android.net.Uri;
 import android.os.Bundle;
@@ -90,32 +92,49 @@ public class MainActivity extends Activity {
 
     void ocr(Uri u) {
         try {
-            InputImage img = InputImage.fromFilePath(this, u);
-            TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS).process(img)
-                .addOnSuccessListener(this::enviaOcr)
-                .addOnFailureListener(e -> js("window.__cotadorOCR&&window.__cotadorOCR(null)"));
             js("window.__cotadorOCRstart&&window.__cotadorOCRstart()");
+            Bitmap bmp;
+            try (InputStream in = getContentResolver().openInputStream(u)) { bmp = BitmapFactory.decodeStream(in); }
+            if (bmp == null) throw new Exception("imagem vazia");
+            ocrLines = new JSONArray();
+            int w = bmp.getWidth(), h = bmp.getHeight();
+            float scale = Math.max(1f, Math.min(3f, 2200f / w));
+            int step = Math.max(200, Math.round(1400f / scale));
+            int overlap = Math.round(step * 0.15f);
+            ocrTile(bmp, 0, step, overlap, scale);
         } catch (Exception e) {
-            Toast.makeText(this, "Não consegui abrir a imagem", Toast.LENGTH_LONG).show();
+            js("window.__cotadorOCR&&window.__cotadorOCR(null)");
         }
     }
 
-    void enviaOcr(Text t) {
-        try {
-            JSONArray arr = new JSONArray();
-            for (Text.TextBlock b : t.getTextBlocks())
-                for (Text.Line l : b.getLines()) {
-                    Rect r = l.getBoundingBox();
-                    if (r == null) continue;
-                    JSONObject o = new JSONObject();
-                    o.put("t", l.getText());
-                    o.put("x", r.left); o.put("y", r.centerY()); o.put("h", r.height()); o.put("r", r.right);
-                    arr.put(o);
-                }
-            ocrJson = arr.toString();
-            js("window.__cotadorOCR&&window.__cotadorOCR(App.ocrResult())");
-        } catch (Exception e) { js("window.__cotadorOCR&&window.__cotadorOCR(null)"); }
+    JSONArray ocrLines;
+
+    void ocrTile(Bitmap bmp, int top, int step, int overlap, float scale) {
+        int w = bmp.getWidth(), h = bmp.getHeight();
+        if (top >= h) { ocrJson = ocrLines.toString(); js("window.__cotadorOCR&&window.__cotadorOCR(App.ocrResult())"); return; }
+        int y0 = Math.max(0, top - overlap), y1 = Math.min(h, top + step + overlap);
+        Bitmap part = Bitmap.createBitmap(bmp, 0, y0, w, y1 - y0);
+        Bitmap big = Bitmap.createScaledBitmap(part, Math.round(w * scale), Math.round((y1 - y0) * scale), true);
+        TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS).process(InputImage.fromBitmap(big, 0))
+            .addOnSuccessListener(t -> {
+                try {
+                    for (Text.TextBlock b : t.getTextBlocks())
+                        for (Text.Line l : b.getLines()) {
+                            Rect r = l.getBoundingBox();
+                            if (r == null) continue;
+                            float cy = y0 + r.centerY() / scale;
+                            if (cy < top || cy >= top + step) continue;
+                            JSONObject o = new JSONObject();
+                            o.put("t", l.getText());
+                            o.put("x", Math.round(r.left / scale)); o.put("y", Math.round(cy)); o.put("h", Math.max(1, Math.round(r.height() / scale))); o.put("r", Math.round(r.right / scale));
+                            ocrLines.put(o);
+                        }
+                } catch (Exception e) { }
+                ocrTile(bmp, top + step, step, overlap, scale);
+            })
+            .addOnFailureListener(e -> ocrTile(bmp, top + step, step, overlap, scale));
     }
+
     String ocrJson = null;
 
     void js(String code) { runOnUiThread(() -> web.evaluateJavascript(code, null)); }
