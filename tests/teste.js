@@ -32,7 +32,18 @@ const CATALOGO = { em: new Date().toISOString(), itens: [
   { cod: '5275', desc: 'MASSA LASANHA MASSA LEVE CX18X500G', opts: ['CX/1 - R$ 176,75'], tiers: [], promo: false, esg: false },
   { cod: '271354', desc: 'LASANHA FRANGO REZENDE 10X600GR', opts: ['CX/6 - R$ 106,71 - Unidade: R$ 17,78'], tiers: [], promo: false, esg: false },
   { cod: '26255', desc: 'CALABRESA REZENDE CX\\6X2,5KG', opts: ['PC/2,5 - R$ 39,98 - Unidade: R$ 15,99 ~ CX/15 - R$ 239,85 - Unidade: R$ 15,99'], tiers: [], promo: true, esg: false },
-  { cod: '272509', desc: 'ALCATRA C/MAMINHA RESF RAMAX', opts: ['PC/5 - R$ 227,45 - Unidade: R$ 45,49'], tiers: [], promo: false, esg: false }
+  { cod: '272509', desc: 'ALCATRA C/MAMINHA RESF RAMAX', opts: ['PC/5 - R$ 227,45 - Unidade: R$ 45,49'], tiers: [], promo: false, esg: false },
+  { cod: '90001', desc: 'MIOLO ALCATRA RESFRIADO MASTERBOI CX 25KG', opts: ['CX/22 - R$ 1.099,78 - Unidade: R$ 49,99'], tiers: [], promo: false, esg: false },
+  { cod: '90002', desc: 'CONTRA FILE GRILL CONG MINERVA CX13KG', opts: ['PC/5 - R$ 280,00 - Unidade: R$ 56,00'], tiers: [], promo: false, esg: false },
+  { cod: '90003', desc: 'CONTRA FILE RESF DO MESTRE MINERVA PUL', opts: ['PC/5 - R$ 281,82 - Unidade: R$ 56,36'], tiers: [], promo: false, esg: false },
+  { cod: '90004', desc: 'CONTRA FILE RESF FRIBEV CX25KG', opts: ['CX/22 - R$ 1.077,78 - Unidade: R$ 48,99'], tiers: [], promo: false, esg: false },
+  { cod: '90005', desc: 'DRUMET FRANGO PCT DIPLOMATA LEVO CX 18KG', opts: ['CX/18 - R$ 300,00 - Unidade: R$ 16,67'], tiers: [], promo: false, esg: false },
+  { cod: '90006', desc: 'CUPIM BOV (A) CONG. FRIBEV CX20KG', opts: ['CX/20 - R$ 700,00 - Unidade: R$ 35,00'], tiers: [], promo: false, esg: false },
+  { cod: '90007', desc: 'Q. COALHO ESPETO QUATA CX 20X300GR', opts: ['CX/20 - R$ 120,00 - Unidade: R$ 6,00'], tiers: [], promo: false, esg: false },
+  { cod: '90008', desc: 'Q. COALHO ESP.C/OREG QUATA 20X300GR', opts: ['CX/20 - R$ 118,00 - Unidade: R$ 5,90'], tiers: [], promo: false, esg: false },
+  { cod: '90009', desc: 'BATATA BEM BRASIL FAST FOOD7MM ESPC. 6X2', opts: ['CX/12 - R$ 158,16 - Unidade: R$ 13,18'], tiers: [], promo: false, esg: false },
+  { cod: '90010', desc: 'BATATA BEM BRASIL FAST FOOD CRISPY 6X2KG', opts: ['CX/12 - R$ 150,00 - Unidade: R$ 12,50'], tiers: [], promo: false, esg: false },
+  { cod: '90011', desc: 'F. PANGA S/GORD HOANG LONG INT 10KG', opts: ['CX/10 - R$ 269,90 - Unidade: R$ 26,99'], tiers: [], promo: false, esg: false }
 ]};
 
 function abrirApp(extra) {
@@ -218,6 +229,23 @@ ok(!/4\.984/.test(olr) && /Arroz.*\*24,92\* pacote/i.test(olr), 'arroz sai com o
 ok(/Massa Lasanha Massa Leve/i.test(olr) && !/Lasanha Frango/i.test(olr), 'massa de lasanha marca a massa, não a lasanha pronta');
 ok(/Calabresa Rezende.*\*15,99\*/i.test(olr), 'calabresa lisa já sai cotada');
 ok(/Requeijao Crem Trad Catupiry Bis/i.test(olr), 'catupiry prefere a bisnaga');
+
+console.log('16. Lista com marca, preços e caracteres invisíveis');
+const mc = abrirApp();
+mc.estado.compartilhado = 'Bom dia!\nFavor cotar com a marca\n- coração da alcatra\n- ⁠contra filé Grill pul 53,53\n- ⁠tulipa de frango\n- ⁠cupim Grill\n- ⁠filé de frango sem sassami levo pra 2cx 14,63\n- ⁠queijo coalho palito quata 19,55 pc\n- ⁠queijo coalho barra sertanorte 47,29 kg\n- ⁠batata fast food 7mm Bem Brasil 13,18 kg\n- ⁠Panga Premium 26,99 kg'; mc.w.__cotadorShared();
+const qs = [...mc.root.querySelectorAll('#its .card')].map(c => ({ q: c.querySelector('.q').textContent, ops: [...c.querySelectorAll('.op')].map(o => (o.getAttribute('aria-pressed') === 'true' ? 'X ' : '') + o.querySelector('.tx').textContent) }));
+const ach = re => qs.find(x => re.test(x.q)) || { ops: [] };
+ok(!qs.some(x => /Favor/i.test(x.q)), '"Favor cotar com a marca" não vira item');
+ok(qs.every(x => !/⁠/.test(x.q)), 'caractere invisível do WhatsApp some do nome');
+ok(/^X .*Miolo Alcatra/i.test(ach(/alcatra/i).ops[0] || ''), 'coração da alcatra = miolo da alcatra');
+ok(ach(/contra/i).ops.slice(0, 2).some(o => /Contra File Grill/i.test(o)), 'contra filé grill aparece no topo mesmo sem igual exato');
+ok(/^X .*Drumet/i.test(ach(/tulipa/i).ops[0] || ''), 'tulipa = drumete');
+ok(ach(/cupim/i).ops.length > 0 && !/^X /.test(ach(/cupim/i).ops[0]), 'cupim grill mostra cupins para escolher, sem marcar');
+ok(/^X .*Sassami/i.test(ach(/sassami/i).ops[0] || ''), '"levo pra 2cx 14,63" não atrapalha');
+ok(/^X .*Espeto Quata/i.test(ach(/palito/i).ops[0] || ''), 'coalho palito prefere o sem orégano');
+ok(/^X .*Coalho Medio Sertanorte/i.test(ach(/barra/i).ops[0] || ''), 'coalho barra marca o Sertanorte');
+ok(/^X .*Fast Food ?7mm/i.test(ach(/batata/i).ops[0] || ''), 'batata 7mm acha a 7mm');
+ok(ach(/panga/i).ops.some(o => /Panga/i.test(o)), 'panga premium mostra os filés de panga');
 
 console.log('10. Botão de atualizar o app');
 let chamouUpdate = false;
