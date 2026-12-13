@@ -38,6 +38,7 @@ const CATALOGO = { em: new Date().toISOString(), itens: [
   { cod: '90003', desc: 'CONTRA FILE RESF DO MESTRE MINERVA PUL', opts: ['PC/5 - R$ 281,82 - Unidade: R$ 56,36'], tiers: [], promo: false, esg: false },
   { cod: '90004', desc: 'CONTRA FILE RESF FRIBEV CX25KG', opts: ['CX/22 - R$ 1.077,78 - Unidade: R$ 48,99'], tiers: [], promo: false, esg: false },
   { cod: '90005', desc: 'DRUMET FRANGO PCT DIPLOMATA LEVO CX 18KG', opts: ['CX/18 - R$ 300,00 - Unidade: R$ 16,67'], tiers: [], promo: false, esg: false },
+  { cod: '90012', desc: 'MEIO DA ASA FRANGO TEMPERADO LAR CX26X700GR', opts: ['CX/26 - R$ 400,00 - Unidade: R$ 15,38'], tiers: [], promo: false, esg: false },
   { cod: '90006', desc: 'CUPIM BOV (A) CONG. FRIBEV CX20KG', opts: ['CX/20 - R$ 700,00 - Unidade: R$ 35,00'], tiers: [], promo: false, esg: false },
   { cod: '90007', desc: 'Q. COALHO ESPETO QUATA CX 20X300GR', opts: ['CX/20 - R$ 120,00 - Unidade: R$ 6,00'], tiers: [], promo: false, esg: false },
   { cod: '90008', desc: 'Q. COALHO ESP.C/OREG QUATA 20X300GR', opts: ['CX/20 - R$ 118,00 - Unidade: R$ 5,90'], tiers: [], promo: false, esg: false },
@@ -239,7 +240,7 @@ ok(!qs.some(x => /Favor/i.test(x.q)), '"Favor cotar com a marca" não vira item'
 ok(qs.every(x => !/⁠/.test(x.q)), 'caractere invisível do WhatsApp some do nome');
 ok(/^X .*Miolo Alcatra/i.test(ach(/alcatra/i).ops[0] || ''), 'coração da alcatra = miolo da alcatra');
 ok(ach(/contra/i).ops.slice(0, 2).some(o => /Contra File Grill/i.test(o)), 'contra filé grill aparece no topo mesmo sem igual exato');
-ok(/^X .*Drumet/i.test(ach(/tulipa/i).ops[0] || ''), 'tulipa = drumete');
+ok(ach(/tulipa/i).ops.some(o => /Drumet/i.test(o)) && ach(/tulipa/i).ops.some(o => /Meio da Asa/i.test(o)) && !ach(/tulipa/i).ops.some(o => /^X /.test(o)), 'tulipa mostra drumete e meio da asa para escolher, sem marcar');
 ok(ach(/cupim/i).ops.length > 0 && !/^X /.test(ach(/cupim/i).ops[0]), 'cupim grill mostra cupins para escolher, sem marcar');
 ok(/^X .*Sassami/i.test(ach(/sassami/i).ops[0] || ''), '"levo pra 2cx 14,63" não atrapalha');
 ok(/^X .*Espeto Quata/i.test(ach(/palito/i).ops[0] || ''), 'coalho palito prefere o sem orégano');
