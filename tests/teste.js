@@ -135,5 +135,14 @@ ok(!its8.includes('Bom dia'), 'cumprimento não vira item');
 const out8 = app8.root.getElementById('out').value;
 ok(!/\[13\/12/.test(out8), 'cotação sai sem a data e o nome do WhatsApp');
 
+
+console.log('9. Botão Zerar');
+const z = abrirApp(); z.estado.compartilhado = MSG; z.w.__cotadorShared();
+const bz = z.root.getElementById('zr');
+bz.dispatchEvent(new z.w.MouseEvent('click', { bubbles: true }));
+ok(z.root.getElementById('out').value !== '', 'primeiro toque só pede confirmação');
+bz.dispatchEvent(new z.w.MouseEvent('click', { bubbles: true }));
+ok(z.root.getElementById('out').value === '' && z.root.getElementById('msg').value === '' && z.root.querySelectorAll('.card .q').length === 0, 'segundo toque zera a cotação');
+
 console.log(falhas ? `\n${falhas} TESTE(S) FALHARAM` : '\nTodos os testes passaram');
 process.exit(falhas ? 1 : 0);
