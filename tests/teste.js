@@ -233,14 +233,15 @@ ok(/Requeijao Crem Trad Catupiry Bis/i.test(olr), 'catupiry prefere a bisnaga');
 
 console.log('16. Lista com marca, preços e caracteres invisíveis');
 const mc = abrirApp();
-mc.estado.compartilhado = 'Bom dia!\nFavor cotar com a marca\n- coração da alcatra\n- ⁠contra filé Grill pul 53,53\n- ⁠tulipa de frango\n- ⁠cupim Grill\n- ⁠filé de frango sem sassami levo pra 2cx 14,63\n- ⁠queijo coalho palito quata 19,55 pc\n- ⁠queijo coalho barra sertanorte 47,29 kg\n- ⁠batata fast food 7mm Bem Brasil 13,18 kg\n- ⁠Panga Premium 26,99 kg'; mc.w.__cotadorShared();
+mc.estado.compartilhado = 'Bom dia!\nFavor cotar com a marca\n- coração da alcatra\n- ⁠contra filé Grill pul 53,53\n- ⁠tulipa de frango\n- ⁠coxinha da asa\n- ⁠cupim Grill\n- ⁠filé de frango sem sassami levo pra 2cx 14,63\n- ⁠queijo coalho palito quata 19,55 pc\n- ⁠queijo coalho barra sertanorte 47,29 kg\n- ⁠batata fast food 7mm Bem Brasil 13,18 kg\n- ⁠Panga Premium 26,99 kg'; mc.w.__cotadorShared();
 const qs = [...mc.root.querySelectorAll('#its .card')].map(c => ({ q: c.querySelector('.q').textContent, ops: [...c.querySelectorAll('.op')].map(o => (o.getAttribute('aria-pressed') === 'true' ? 'X ' : '') + o.querySelector('.tx').textContent) }));
 const ach = re => qs.find(x => re.test(x.q)) || { ops: [] };
 ok(!qs.some(x => /Favor/i.test(x.q)), '"Favor cotar com a marca" não vira item');
 ok(qs.every(x => !/⁠/.test(x.q)), 'caractere invisível do WhatsApp some do nome');
 ok(/^X .*Miolo Alcatra/i.test(ach(/alcatra/i).ops[0] || ''), 'coração da alcatra = miolo da alcatra');
 ok(ach(/contra/i).ops.slice(0, 2).some(o => /Contra File Grill/i.test(o)), 'contra filé grill aparece no topo mesmo sem igual exato');
-ok(ach(/tulipa/i).ops.some(o => /Drumet/i.test(o)) && ach(/tulipa/i).ops.some(o => /Meio da Asa/i.test(o)) && !ach(/tulipa/i).ops.some(o => /^X /.test(o)), 'tulipa mostra drumete e meio da asa para escolher, sem marcar');
+ok(/^X .*Meio da Asa/i.test(ach(/tulipa/i).ops[0] || '') && !ach(/tulipa/i).ops.some(o => /Drumet/i.test(o)), 'tulipa = meio da asa (não drumete)');
+ok(/^X .*Drumet/i.test(ach(/coxinha/i).ops[0] || ''), 'coxinha da asa = drumete');
 ok(ach(/cupim/i).ops.length > 0 && !/^X /.test(ach(/cupim/i).ops[0]), 'cupim grill mostra cupins para escolher, sem marcar');
 ok(/^X .*Sassami/i.test(ach(/sassami/i).ops[0] || ''), '"levo pra 2cx 14,63" não atrapalha');
 ok(/^X .*Espeto Quata/i.test(ach(/palito/i).ops[0] || ''), 'coalho palito prefere o sem orégano');
