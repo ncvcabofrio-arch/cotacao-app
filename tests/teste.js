@@ -16,6 +16,10 @@ const CATALOGO = { em: new Date().toISOString(), itens: [
   { cod: '273975', desc: 'CARNE MOIDA BOV ALFAMA CX9X1KG', opts: ['CX/9 - R$ 278,91 - Unidade: R$ 30,99'], tiers: [], promo: false, esg: false },
   { cod: '41', desc: 'FILE DE PANGA CONG CX10KG', opts: ['CX/10 - R$ 150,00 - Unidade: R$ 15,00'], tiers: [], promo: false, esg: false },
   { cod: '42', desc: 'FILE DE TILAPIA CONG CX5KG', opts: ['CX/5 - R$ 200,00 - Unidade: R$ 40,00'], tiers: [], promo: false, esg: false },
+  { cod: '3156', desc: 'BACALHAU SALGADO SAITHE 13/15 SCAN MAR CX25KG', opts: ['CX/25 - R$ 1.922,50 - Unidade: R$ 76,90'], tiers: [], promo: false, esg: false },
+  { cod: '3869', desc: 'LOMBO SAITHE R.ALVES GRANEL CX6 KG', opts: ['CX/6 - R$ 558,00 - Unidade: R$ 93,00'], tiers: [], promo: false, esg: false },
+  { cod: '271401', desc: 'QUEIJO COALHO MEDIO SERTANORTE 2KG', opts: ['PC/2 - R$ 94,58 - Unidade: R$ 47,29'], tiers: [], promo: false, esg: false },
+  { cod: '272154', desc: 'BATATA CORTE FINO MCCAIN CX5X2,5KG', opts: ['CX/12,5 - R$ 181,13 - Unidade: R$ 14,49'], tiers: [], promo: false, esg: false },
   { cod: '272509', desc: 'ALCATRA C/MAMINHA RESF RAMAX', opts: ['PC/5 - R$ 227,45 - Unidade: R$ 45,49'], tiers: [], promo: false, esg: false }
 ]};
 
@@ -111,6 +115,25 @@ ok(promos2.some(p => p.cod === '5145' && p.preco === '14,49'), 'o outro celular 
 console.log('7. Botão Site não reabre a tela ao navegar');
 root.getElementById('ts').dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
 ok(w.sessionStorage.getItem('cot_site') === '1', 'lembra que está no modo site');
+
+
+console.log('8. Mensagens copiadas do WhatsApp (com data e nome)');
+const MSGWA = `[13/12, 15:42] Wanda Lucia: Tem bacalhau saith.
+[13/12, 15:42] Wanda Lucia: Queijo coalho?
+[13/12, 15:42] Wanda Lucia: Anel de cebola
+[13/12, 15:42] Wanda Lucia: Batata cortada.
+[13/12, 15:43] Wanda Lucia: Bom dia`;
+const app8 = abrirApp();
+app8.estado.compartilhado = MSGWA; app8.w.__cotadorShared();
+const its8 = [...app8.root.querySelectorAll('.card .q')].map(e => e.textContent);
+ok(its8.includes('Bacalhau saith') && its8.includes('Queijo coalho') && its8.includes('Batata cortada'), 'reconhece os itens sem a data e o nome: ' + its8.join(' / '));
+const opc = (nome) => { const c = [...app8.root.querySelectorAll('.card')].find(c => c.querySelector('.q') && c.querySelector('.q').textContent === nome); return c ? [...c.querySelectorAll('.op')].map(b => b.textContent).join(' | ') : ''; };
+ok(/Saithe/i.test(opc('Bacalhau saith')), 'bacalhau saith acha o saithe');
+ok(/Coalho/i.test(opc('Queijo coalho')), 'queijo coalho acha o coalho');
+ok(/Corte Fino/i.test(opc('Batata cortada')), 'batata cortada acha a batata corte fino');
+ok(!its8.includes('Bom dia'), 'cumprimento não vira item');
+const out8 = app8.root.getElementById('out').value;
+ok(!/\[13\/12/.test(out8), 'cotação sai sem a data e o nome do WhatsApp');
 
 console.log(falhas ? `\n${falhas} TESTE(S) FALHARAM` : '\nTodos os testes passaram');
 process.exit(falhas ? 1 : 0);
