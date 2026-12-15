@@ -40,6 +40,15 @@ const CATALOGO = { em: new Date().toISOString(), itens: [
   { cod: '90005', desc: 'DRUMET FRANGO PCT DIPLOMATA LEVO CX 18KG', opts: ['CX/18 - R$ 300,00 - Unidade: R$ 16,67'], tiers: [], promo: false, esg: false },
   { cod: '272978', desc: 'MEIO DA ASA FRANGO TEMPERADO LAR CX26X700GR', opts: ['CX/18,2 - R$ 691,42 - Unidade: R$ 37,99'], tiers: [], promo: false, esg: false },
   { cod: '273605', desc: 'MEIO DA ASA FGO LAR CX18KG', opts: ['CX/18 - R$ 467,82 - Unidade: R$ 25,99'], tiers: [], promo: false, esg: false },
+  { cod: '273868', desc: 'ANCHO BOV CONG ULTRA BLACK 888 CX21KG', opts: ['CX/21 - R$ 1.469,79 - Unidade: R$ 69,99'], tiers: [], promo: false, esg: false, mx: [40] },
+  { cod: '271203', desc: 'FILE DE COSTELA CONG ESTANCIA 92 CX 15KG', opts: ['CX/15 - R$ 899,85 - Unidade: R$ 59,99'], tiers: [], promo: false, esg: false, mx: [30] },
+  { cod: '23965', desc: 'FRALDINHA BOV. GRILL MINERVA CF15KG', opts: ['CX/15 - R$ 698,10 - Unidade: R$ 46,54'], tiers: [], promo: false, esg: false, mx: [50] },
+  { cod: '4929', desc: 'FRALDA BOV. RESF FRIBEV CX25KG', opts: ['CX/25 - R$ 1.124,75 - Unidade: R$ 44,99'], tiers: [], promo: false, esg: false, mx: [20] },
+  { cod: '273878', desc: 'FRALDÃO RED CONG ULTRA BLACK 888 CX16KG', opts: ['CX/16 - R$ 799,84 - Unidade: R$ 49,99'], tiers: [], promo: false, esg: false, mx: [12] },
+  { cod: '90020', desc: 'PICANHA BOV CONG BARATA CX20KG', opts: ['CX/20 - R$ 1.000,00 - Unidade: R$ 50,00'], tiers: [], promo: false, esg: false, mx: [2] },
+  { cod: '90021', desc: 'PICANHA BOV CONG CARA CX20KG', opts: ['CX/20 - R$ 1.200,00 - Unidade: R$ 60,00'], tiers: [], promo: false, esg: false, mx: [10] },
+  { cod: '90022', desc: 'ERVILHA FRESCA POUCO 12X300G', opts: ['CX/12 - R$ 120,00 - Unidade: R$ 10,00'], tiers: [], promo: false, esg: false, mx: [1] },
+  { cod: '90023', desc: 'ERVILHA FRESCA MUITO 12X300G', opts: ['CX/12 - R$ 144,00 - Unidade: R$ 12,00'], tiers: [], promo: false, esg: false, mx: [5] },
   { cod: '90006', desc: 'CUPIM BOV (A) CONG. FRIBEV CX20KG', opts: ['CX/20 - R$ 700,00 - Unidade: R$ 35,00'], tiers: [], promo: false, esg: false },
   { cod: '90007', desc: 'Q. COALHO ESPETO QUATA CX 20X300GR', opts: ['CX/20 - R$ 120,00 - Unidade: R$ 6,00'], tiers: [], promo: false, esg: false },
   { cod: '90008', desc: 'Q. COALHO ESP.C/OREG QUATA 20X300GR', opts: ['CX/20 - R$ 118,00 - Unidade: R$ 5,90'], tiers: [], promo: false, esg: false },
@@ -249,6 +258,23 @@ ok(/^X .*Espeto Quata/i.test(ach(/palito/i).ops[0] || ''), 'coalho palito prefer
 ok(/^X .*Coalho Medio Sertanorte/i.test(ach(/barra/i).ops[0] || ''), 'coalho barra marca o Sertanorte');
 ok(/^X .*Fast Food ?7mm/i.test(ach(/batata/i).ops[0] || ''), 'batata 7mm acha a 7mm');
 ok(ach(/panga/i).ops.some(o => /Panga/i.test(o)), 'panga premium mostra os filés de panga');
+
+console.log('17. Produtos parecidos e estoque baixo');
+const sp = abrirApp();
+sp.estado.compartilhado = '- ancho bov\n- fraldinha\n- picanha\n- ervilha fresca\n- frango assado'; sp.w.__cotadorShared();
+const cs = [...sp.root.querySelectorAll('#its .card')].map(c => ({ q: c.querySelector('.q').textContent, ops: [...c.querySelectorAll('.op')].map(o => (o.getAttribute('aria-pressed') === 'true' ? 'X ' : '') + o.textContent) }));
+const ac = re => cs.find(x => re.test(x.q)) || { ops: [] };
+ok(ac(/ancho/i).ops.some(o => /Ancho Bov/i.test(o)) && ac(/ancho/i).ops.some(o => /File de Costela/i.test(o)), 'ancho mostra também o filé de costela');
+ok(['Fraldinha Bov', 'Fralda Bov', 'Fraldão Red'].every(n => ac(/fraldinha/i).ops.some(o => o.toLowerCase().includes(n.toLowerCase()))), 'fraldinha mostra fralda e fraldão: ' + ac(/fraldinha/i).ops.map(o => o.slice(0, 30)).join(' | '));
+ok(/^X .*Picanha Bov Cong Cara/i.test(ac(/picanha/i).ops[0] || ''), 'picanha com pouco estoque (40 kg) não é marcada; marca a que tem estoque');
+ok(ac(/picanha/i).ops.some(o => /Barata.*ESTOQUE BAIXO \(40 kg\)/i.test(o)), 'mostra o aviso de estoque baixo com a quantidade');
+ok(/^X .*Muito/i.test(ac(/ervilha/i).ops[0] || '') && ac(/ervilha/i).ops.some(o => /Pouco.*ESTOQUE BAIXO \(12 un\)/i.test(o)), 'item por unidade: menos de 20 unidades é estoque baixo');
+const sim = sp.root.getElementById('sim');
+sim.value = 'frango assado = picanha'; sim.dispatchEvent(new sp.w.Event('change'));
+sp.estado.compartilhado = '- frango assado'; sp.w.__cotadorShared();
+ok([...sp.root.querySelectorAll('#its .op')].some(o => /Picanha/i.test(o.textContent)), 'lista "Produtos parecidos" que ele escreve no app vale na busca');
+const de = new JSDOM('<div class="products-list__item"><div class="product-card"><div class="product-card__name">Z</div>Código: 77<select><option>CX/10 - R$ 10,00</option></select></div><input name="quantidade||77|999|77" max="3"></div>', { url: 'https://www.distribuidordealimentos.com/' });
+ok(JSON.stringify(sp.w.__cotadorLerCards(de.window.document)[0].mx) === '[3]', 'lê o estoque (quantidade máxima) do site');
 
 console.log('10. Botão de atualizar o app');
 let chamouUpdate = false;
