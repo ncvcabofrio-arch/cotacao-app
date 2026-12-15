@@ -283,6 +283,22 @@ ok([...sp.root.querySelectorAll('#its .op')].some(o => /Picanha/i.test(o.textCon
 const de = new JSDOM('<div class="products-list__item"><div class="product-card"><div class="product-card__name">Z</div>Código: 77<select><option>CX/10 - R$ 10,00</option></select></div><input name="quantidade||77|999|77" max="3"></div>', { url: 'https://www.distribuidordealimentos.com/' });
 ok(JSON.stringify(sp.w.__cotadorLerCards(de.window.document)[0].mx) === '[3]', 'lê o estoque (quantidade máxima) do site');
 
+console.log('18. Preço da caixa por produto');
+let cart3 = null;
+const pc = abrirApp({ shareCard: (j) => { cart3 = JSON.parse(j); } });
+pc.estado.compartilhado = MSG; pc.w.__cotadorShared();
+const cxlinha = () => [...pc.root.querySelectorAll('.card')].find(c => c.querySelector('.q') && /Filé de frango/.test(c.querySelector('.q').textContent)).querySelector('.op .cxl');
+ok(cxlinha() && cxlinha().classList.contains('off'), 'na tela, o preço da caixa aparece riscado (não vai)');
+cxlinha().dispatchEvent(new pc.w.MouseEvent('click', { bubbles: true }));
+let o18 = pc.root.getElementById('out').value;
+ok(/Levo.*\*14,99\* kg · cx 20kg \*299,80\*/.test(o18), 'tocar no preço da caixa inclui só nesse produto');
+ok(/Margarina Primor.*\*9,99\* kg(?! · balde)/.test(o18), 'os outros produtos continuam sem a caixa');
+ok(!cxlinha().classList.contains('off'), 'na tela, deixa de ficar riscado');
+pc.root.getElementById('cardimg').dispatchEvent(new pc.w.MouseEvent('click', { bubbles: true }));
+ok(cart3 && cart3.some(x => /Levo/.test(x.n) && x.e.some(e => /299,80/.test(e))) && cart3.some(x => /Margarina/.test(x.n) && !x.e.some(e => /^balde/.test(e))), 'imagem segue a escolha de cada produto');
+cxlinha().dispatchEvent(new pc.w.MouseEvent('click', { bubbles: true }));
+ok(!/cx 20kg/.test(pc.root.getElementById('out').value), 'tocar de novo tira a caixa desse produto');
+
 console.log('10. Botão de atualizar o app');
 let chamouUpdate = false;
 const u = abrirApp({ versionCode: () => 1, versionName: () => '1.0', updateApp: () => { chamouUpdate = true; } });
