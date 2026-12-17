@@ -46,6 +46,12 @@ const CATALOGO = { em: new Date().toISOString(), itens: [
   { cod: '4929', desc: 'FRALDA BOV. RESF FRIBEV CX25KG', opts: ['CX/25 - R$ 1.124,75 - Unidade: R$ 44,99'], tiers: [], promo: false, esg: false, mx: [20] },
   { cod: '273878', desc: 'FRALDÃO RED CONG ULTRA BLACK 888 CX16KG', opts: ['CX/16 - R$ 799,84 - Unidade: R$ 49,99'], tiers: [], promo: false, esg: false, mx: [12] },
   { cod: '90020', desc: 'PICANHA BOV CONG BARATA CX20KG', opts: ['CX/20 - R$ 1.000,00 - Unidade: R$ 50,00'], tiers: [], promo: false, esg: false, mx: [2] },
+  { cod: '90024', desc: 'PICANHA BOV CONG ZERADA CX20KG', opts: ['CX/20 - R$ 900,00 - Unidade: R$ 45,00'], tiers: [], promo: false, esg: false, mx: [0] },
+  { cod: '90025', desc: 'PICANHA BOV CONG ESGOTADA CX20KG', opts: ['CX/20 - R$ 800,00 - Unidade: R$ 40,00'], tiers: [], promo: false, esg: true },
+  { cod: '91001', desc: 'COXA SOBRE COXA COM DORSO ENVELOPADA FRANGO LAR', opts: ['CX/18 - R$ 200,00 - Unidade: R$ 11,11'], tiers: [], promo: false, esg: false },
+  { cod: '91002', desc: 'SOBRECOXA FRANGO ENVELOPADO LAR CX/20KG', opts: ['CX/20 - R$ 240,00 - Unidade: R$ 12,00'], tiers: [], promo: false, esg: false },
+  { cod: '91003', desc: 'COSTELA SUINA TIRA LAR CX15KG', opts: ['CX/15 - R$ 300,00 - Unidade: R$ 20,00'], tiers: [], promo: false, esg: false },
+  { cod: '91004', desc: 'MARGARINA DELICATA 50% CX12X500G', opts: ['CX/12 - R$ 60,00 - Unidade: R$ 5,00'], tiers: [], promo: false, esg: false },
   { cod: '90021', desc: 'PICANHA BOV CONG CARA CX20KG', opts: ['CX/20 - R$ 1.200,00 - Unidade: R$ 60,00'], tiers: [], promo: false, esg: false, mx: [10] },
   { cod: '90022', desc: 'ERVILHA FRESCA POUCO 12X300G', opts: ['CX/12 - R$ 120,00 - Unidade: R$ 10,00'], tiers: [], promo: false, esg: false, mx: [1] },
   { cod: '90023', desc: 'ERVILHA FRESCA MUITO 12X300G', opts: ['CX/12 - R$ 144,00 - Unidade: R$ 12,00'], tiers: [], promo: false, esg: false, mx: [5] },
@@ -312,6 +318,32 @@ const crawlPronto = new Promise(res => { const t0 = Date.now(); const ver = () =
   ok(chamadas.length > 40 && chamadas.length < 60 && /page=2/.test(chamadas[1]) && !chamadas.some(u => /page=3/.test(u)), 'só abre a página seguinte quando o site tem link para ela (' + chamadas.length + ' páginas)');
   ok(ncats === chamadas.length * 2, 'guarda todos os produtos lidos (' + ncats + ')');
 });
+
+console.log('20. Lista com ponto no fim e produto sem estoque');
+const pl = abrirApp();
+pl.estado.compartilhado = 'Linguiça calabresa.\nFilé de frango.\nMargarina 15 kls.\nPalmito.\nCarne seca preço doas ( 3)\nObrigado pela atenção de sempre, aguardo o retorno com os preços.';
+pl.w.__cotadorShared();
+const qpl = [...pl.root.querySelectorAll('#its .card .q')].map(e => e.textContent);
+ok(qpl.length === 5 && qpl[0] === 'Linguiça calabresa' && qpl.includes('Palmito'), 'lista com ponto no fim de cada linha vira itens: ' + qpl.join(' | '));
+const pic = [...sp.root.querySelectorAll('.card')].find(c => /picanha/i.test((c.querySelector('.q') || {}).textContent || ''));
+sp.estado.compartilhado = '- picanha'; sp.w.__cotadorShared();
+const opsPic = [...sp.root.querySelectorAll('#its .op')].map(o => o.textContent);
+ok(opsPic.length > 0 && !opsPic.some(o => /Zerada|Esgotada/i.test(o)), 'produto sem estoque ou esgotado não aparece');
+
+console.log('21. Lista do Patrick (ponto no fim)');
+const pk = abrirApp();
+pk.estado.compartilhado = 'Linguiça calabresa.\nCoxa c/ dorso envelopada.\nCoxa s/ dorso envelopada.\nSobre coxa envelopada.\nCostelinha suína tirinhas.\nQueijo coalho peça.\nQueijo mussarela.\nMargarina 15 kls.';
+pk.w.__cotadorShared();
+const pkc = [...pk.root.querySelectorAll('#its .card')].map(c => ({ q: c.querySelector('.q').textContent, ops: [...c.querySelectorAll('.op')].map(o => (o.getAttribute('aria-pressed') === 'true' ? 'X ' : '') + o.querySelector('.tx').childNodes[0].textContent) }));
+const pq = re => (pkc.find(x => re.test(x.q)) || { ops: [] }).ops;
+ok(/^X Calabresa/i.test(pq(/calabresa/i)[0] || ''), 'linguiça calabresa acha a calabresa');
+ok(/^X .*Com Dorso/i.test(pq(/c\/ dorso/i)[0] || ''), 'coxa c/ dorso marca a com dorso');
+ok(!pq(/s\/ dorso/i).some(o => /^X /.test(o)), 'coxa s/ dorso não marca a com dorso');
+ok(/^X Sobrecoxa/i.test(pq(/^Sobre coxa/i)[0] || ''), 'sobre coxa acha a sobrecoxa');
+ok(/^X Costela Suina Tira/i.test(pq(/costelinha/i)[0] || ''), 'costelinha suína tirinhas acha a costela suína tira');
+ok(/^X .*Sertanorte/i.test(pq(/coalho/i)[0] || ''), 'coalho peça prefere o vendido em peça');
+ok(/^X Muzzarela/i.test(pq(/mussarela/i)[0] || ''), 'queijo mussarela acha a muçarela (não coalho)');
+ok(/^X Margarina Primor/i.test(pq(/margarina/i)[0] || ''), 'margarina 15 kls marca a de 15 kg');
 
 console.log('10. Botão de atualizar o app');
 let chamouUpdate = false;
