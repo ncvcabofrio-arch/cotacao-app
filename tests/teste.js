@@ -299,13 +299,28 @@ ok(cart3 && cart3.some(x => /Levo/.test(x.n) && x.e.some(e => /299,80/.test(e)))
 cxlinha().dispatchEvent(new pc.w.MouseEvent('click', { bubbles: true }));
 ok(!/cx 20kg/.test(pc.root.getElementById('out').value), 'tocar de novo tira a caixa desse produto');
 
+console.log('19. Atualização de preços rápida');
+const chamadas = [];
+const at = abrirApp({ semEspera: true });
+at.w.fetch = (url) => { chamadas.push(url); const k = chamadas.length; const prox = chamadas.length === 1 ? '<a href="/x?page=2">2</a>' : '';
+  const card = (c) => `<div class="products-list__item"><div class="product-card"><div class="product-card__name">PROD ${c}</div>Código: ${c}<select><option>CX/10 - R$ 10,00 - Unidade: R$ 1,00</option></select></div><input name="quantidade||${c}|1|${c}" max="9"></div>`;
+  const html = '<html><body><a href="/sair">Sair</a>' + card('a' + k) + card('b' + k) + prox + '<!--' + 'x'.repeat(6000) + '--></body></html>';
+  return Promise.resolve({ text: () => Promise.resolve(html) }); };
+at.root.getElementById('up').dispatchEvent(new at.w.MouseEvent('click', { bubbles: true }));
+const crawlPronto = new Promise(res => { const t0 = Date.now(); const ver = () => { if (!at.root.getElementById('up').disabled || Date.now() - t0 > 8000) return res(); setTimeout(ver, 50); }; setTimeout(ver, 50); }).then(() => {
+  const ncats = JSON.parse(at.w.localStorage.getItem('cotador_catalogo_v1')).itens.length;
+  ok(chamadas.length > 40 && chamadas.length < 60 && /page=2/.test(chamadas[1]) && !chamadas.some(u => /page=3/.test(u)), 'só abre a página seguinte quando o site tem link para ela (' + chamadas.length + ' páginas)');
+  ok(ncats === chamadas.length * 2, 'guarda todos os produtos lidos (' + ncats + ')');
+});
+
 console.log('10. Botão de atualizar o app');
 let chamouUpdate = false;
 const u = abrirApp({ versionCode: () => 1, versionName: () => '1.0', updateApp: () => { chamouUpdate = true; } });
 u.w.fetch = () => Promise.resolve({ json: () => Promise.resolve({ body: 'versionCode=99' }) });
 ok(/1\.0/.test(u.root.getElementById('appv').textContent), 'mostra a versão instalada');
 u.root.getElementById('appchk').dispatchEvent(new u.w.MouseEvent('click', { bubbles: true }));
-setTimeout(() => {
+setTimeout(async () => {
+  await crawlPronto;
   ok(/Baixar e instalar/.test(u.root.getElementById('appchk').textContent), 'acha a versão nova');
   u.root.getElementById('appchk').dispatchEvent(new u.w.MouseEvent('click', { bubbles: true }));
   ok(chamouUpdate, 'segundo toque baixa e instala');
