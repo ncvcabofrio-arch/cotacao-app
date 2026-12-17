@@ -46,6 +46,8 @@ const CATALOGO = { em: new Date().toISOString(), itens: [
   { cod: '4929', desc: 'FRALDA BOV. RESF FRIBEV CX25KG', opts: ['CX/25 - R$ 1.124,75 - Unidade: R$ 44,99'], tiers: [], promo: false, esg: false, mx: [20] },
   { cod: '273878', desc: 'FRALDÃO RED CONG ULTRA BLACK 888 CX16KG', opts: ['CX/16 - R$ 799,84 - Unidade: R$ 49,99'], tiers: [], promo: false, esg: false, mx: [12] },
   { cod: '90020', desc: 'PICANHA BOV CONG BARATA CX20KG', opts: ['CX/20 - R$ 1.000,00 - Unidade: R$ 50,00'], tiers: [], promo: false, esg: false, mx: [2] },
+  { cod: '90024', desc: 'PICANHA BOV CONG ZERADA CX20KG', opts: ['CX/20 - R$ 900,00 - Unidade: R$ 45,00'], tiers: [], promo: false, esg: false, mx: [0] },
+  { cod: '90025', desc: 'PICANHA BOV CONG ESGOTADA CX20KG', opts: ['CX/20 - R$ 800,00 - Unidade: R$ 40,00'], tiers: [], promo: false, esg: true },
   { cod: '90021', desc: 'PICANHA BOV CONG CARA CX20KG', opts: ['CX/20 - R$ 1.200,00 - Unidade: R$ 60,00'], tiers: [], promo: false, esg: false, mx: [10] },
   { cod: '90022', desc: 'ERVILHA FRESCA POUCO 12X300G', opts: ['CX/12 - R$ 120,00 - Unidade: R$ 10,00'], tiers: [], promo: false, esg: false, mx: [1] },
   { cod: '90023', desc: 'ERVILHA FRESCA MUITO 12X300G', opts: ['CX/12 - R$ 144,00 - Unidade: R$ 12,00'], tiers: [], promo: false, esg: false, mx: [5] },
@@ -312,6 +314,17 @@ const crawlPronto = new Promise(res => { const t0 = Date.now(); const ver = () =
   ok(chamadas.length > 40 && chamadas.length < 60 && /page=2/.test(chamadas[1]) && !chamadas.some(u => /page=3/.test(u)), 'só abre a página seguinte quando o site tem link para ela (' + chamadas.length + ' páginas)');
   ok(ncats === chamadas.length * 2, 'guarda todos os produtos lidos (' + ncats + ')');
 });
+
+console.log('20. Lista com ponto no fim e produto sem estoque');
+const pl = abrirApp();
+pl.estado.compartilhado = 'Linguiça calabresa.\nFilé de frango.\nMargarina 15 kls.\nPalmito.\nCarne seca preço doas ( 3)\nObrigado pela atenção de sempre, aguardo o retorno com os preços.';
+pl.w.__cotadorShared();
+const qpl = [...pl.root.querySelectorAll('#its .card .q')].map(e => e.textContent);
+ok(qpl.length === 5 && qpl[0] === 'Linguiça calabresa' && qpl.includes('Palmito'), 'lista com ponto no fim de cada linha vira itens: ' + qpl.join(' | '));
+const pic = [...sp.root.querySelectorAll('.card')].find(c => /picanha/i.test((c.querySelector('.q') || {}).textContent || ''));
+sp.estado.compartilhado = '- picanha'; sp.w.__cotadorShared();
+const opsPic = [...sp.root.querySelectorAll('#its .op')].map(o => o.textContent);
+ok(opsPic.length > 0 && !opsPic.some(o => /Zerada|Esgotada/i.test(o)), 'produto sem estoque ou esgotado não aparece');
 
 console.log('10. Botão de atualizar o app');
 let chamouUpdate = false;
